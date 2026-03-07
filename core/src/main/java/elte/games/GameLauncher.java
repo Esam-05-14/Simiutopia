@@ -6,6 +6,7 @@ import com.badlogic.gdx.Game;
 public class GameLauncher extends Game {
     @Override
     public void create() {
+        System.out.println("Hello Guys");
         setScreen(new FirstScreen());
     }
 }
