@@ -6,7 +6,7 @@ public class Truck extends Vehicle {
     private CargoType allowedCargo;
     private int currentCargoAmt;
     private TruckType type;
-
+    public Truck(){}
     @Override
     public boolean canCarry(CargoType type) {
         return this.allowedCargo == type;

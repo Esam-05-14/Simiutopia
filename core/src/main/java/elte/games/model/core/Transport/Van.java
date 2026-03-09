@@ -6,7 +6,7 @@ import elte.games.model.core.enums.*;
         private CargoType allowedCargo;
         private int currentCargoAmt;
         private VanType type;
-
+        public Van(){}
         @Override
         public boolean canCarry(CargoType type) {
             return this.allowedCargo == type;
