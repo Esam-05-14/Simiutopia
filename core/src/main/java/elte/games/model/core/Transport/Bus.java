@@ -5,7 +5,7 @@ import elte.games.model.core.enums.*;
 public class Bus extends Vehicle {
     private int passengerCount;
     private int maxPassengers;
-
+    public Bus(){}
     @Override
     public boolean canCarry(CargoType type) {
         return type == CargoType.PASSENGERS;

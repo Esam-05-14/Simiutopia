@@ -8,7 +8,7 @@ public class Route {
     private int currentIndex;
     private boolean isCircular;
     private Vehicle assignedVehicle;
-
+    public Route(){}
     public Stop getNextStop() {
         if (schedule.isEmpty()) return null;
         currentIndex = (currentIndex + 1) % schedule.size();

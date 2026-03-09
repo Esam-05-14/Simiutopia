@@ -6,7 +6,7 @@ public class Road {
     private boolean connectsNorth, connectsSouth, connectsEast, connectsWest;
     private Vehicle fwdOccupant;
     private Vehicle bwdOccupant;
-
+    public Road(){}
     public boolean canDrive(Direction dir) {
         return true; //change later
     }
