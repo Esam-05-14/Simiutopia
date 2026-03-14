@@ -32,7 +32,7 @@ public class WorldRenderer {
     }
 
     private void loadTextures() {
-        FileHandle dir = Gdx.files.internal("tiles");
+        FileHandle dir = Gdx.files.internal("landscapes");
 
         if (dir.exists() && dir.isDirectory()) {
             for (FileHandle file : dir.list()) {
