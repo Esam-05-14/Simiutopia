@@ -1,17 +1,129 @@
 package elte.games.view;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 public class GameHUD {
     private Stage stage;
+    private Skin skin;
 
+    // UI Elements we need to update later
+    private Label moneyLabel;
+    private Label dateLabel;
+    private Label detailsLabel;
+    private Table pauseMenuWindow;
     public GameHUD() {
         this.stage = new Stage();
+        skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
+
+        buildHUD();
+        buildPauseMenu();
         // TODO: Initialize fonts, money labels, and build menus
     }
 
+
+
+    private void buildHUD() {
+        // 1. The Root Table fills the whole screen
+        Table rootTable = new Table();
+        rootTable.setFillParent(true);
+
+        // 2. Top Right: Details Box
+        Table detailsBox = new Table(skin);
+        detailsBox.setBackground("default-pane"); // Gives it a gray background
+        detailsLabel = new Label("Details:\nVehicles: 0\nMaintenance: $0\nProfit: $0", skin);
+        detailsBox.add(detailsLabel).pad(10).left();
+
+        // 3. Bottom Toolbar
+        Table bottomToolbar = new Table(skin);
+        bottomToolbar.setBackground("default-pane");
+
+        // 3a. Time Controls (Bottom Left)
+        dateLabel = new Label("3 March 2023", skin);
+        bottomToolbar.add(dateLabel).padRight(15);
+        bottomToolbar.add(new TextButton("||", skin)).padRight(5);
+        bottomToolbar.add(new TextButton("1x", skin)).padRight(5);
+        bottomToolbar.add(new TextButton("2x", skin)).padRight(5);
+        bottomToolbar.add(new TextButton("3x", skin)).padRight(20);
+
+        // 3b. Action Buttons (Bottom Center)
+        bottomToolbar.add(new TextButton("Build Road", skin)).padRight(10).width(100).height(40);
+        bottomToolbar.add(new TextButton("Assign Stop", skin)).padRight(10).width(100).height(40);
+        bottomToolbar.add(new TextButton("Assign Route", skin)).padRight(10).width(100).height(40);
+        bottomToolbar.add(new TextButton("Buy Vehicle", skin)).padRight(20).width(100).height(40);
+
+        // 3c. Money (Bottom Right)
+        moneyLabel = new Label("$ 500,000", skin);
+        moneyLabel.setColor(Color.GREEN);
+        // expandX() pushes the money label all the way to the right
+        bottomToolbar.add(moneyLabel).expandX().right().padRight(10);
+
+        // 4. Assemble the Root Table
+        rootTable.top().right(); // Start placing things at the top right
+        rootTable.add(detailsBox).width(200).pad(10).row();
+
+        rootTable.add().expandY().row(); // Add empty space to push the toolbar to the bottom
+
+        rootTable.add(bottomToolbar).fillX().bottom(); // Fill the width of the screen
+
+        stage.addActor(rootTable);
+    }
+
+    private void buildPauseMenu() {
+        // We use a Window instead of a Table so it has a nice border and background
+        pauseMenuWindow = new Table(skin);
+        pauseMenuWindow.setBackground("default-window");
+        pauseMenuWindow.setFillParent(true); // Fills screen to center the buttons
+
+        Table buttonContainer = new Table();
+
+        TextButton resumeBtn = new TextButton("Resume", skin);
+        TextButton saveBtn = new TextButton("Save Game", skin);
+        TextButton exitMainBtn = new TextButton("Exit to Main Menu", skin);
+        TextButton exitDesktopBtn = new TextButton("Exit to Desktop", skin);
+
+        // Add buttons in a vertical column
+        buttonContainer.add(resumeBtn).width(200).height(50).padBottom(10).row();
+        buttonContainer.add(saveBtn).width(200).height(50).padBottom(10).row();
+        buttonContainer.add(exitMainBtn).width(200).height(50).padBottom(10).row();
+        buttonContainer.add(exitDesktopBtn).width(200).height(50);
+
+        // Click listener to hide the menu when "Resume" is clicked
+        resumeBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                togglePauseMenu();
+            }
+        });
+
+        // Click listener to actually exit the game
+        exitDesktopBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                Gdx.app.exit();
+            }
+        });
+
+        pauseMenuWindow.add(buttonContainer);
+        pauseMenuWindow.setVisible(false); // Hide it until the player presses Escape!
+
+        stage.addActor(pauseMenuWindow);
+    }
+
+    public void togglePauseMenu(){
+        pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
+    }
+
     public void render() {
-        stage.act();
+        stage.act(Gdx.graphics.getDeltaTime());
         stage.draw();
     }
 
@@ -24,10 +136,17 @@ public class GameHUD {
     }
 
     public void resize(int width, int height) {
+
         stage.getViewport().update(width, height, true);
     }
 
     public void dispose() {
+
         stage.dispose();
+        skin.dispose();
+    }
+
+    public InputProcessor getStage() {
+        return stage;
     }
 }
