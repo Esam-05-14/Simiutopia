@@ -12,6 +12,7 @@ public class GameScreen implements Screen {
     private MinimapRenderer minimap;
     private InputHandler inputHandler;
 
+
     public GameScreen(GameModel model) {
         this.model = model;
         this.renderer = new WorldRenderer();
