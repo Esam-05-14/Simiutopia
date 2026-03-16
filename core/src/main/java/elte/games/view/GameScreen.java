@@ -1,10 +1,8 @@
 package elte.games.view;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.GL20;
 import elte.games.model.core.GameModel;
-import com.badlogic.gdx.InputMultiplexer;
 
 public class GameScreen implements Screen {
     private GameModel model;
@@ -30,6 +28,17 @@ public class GameScreen implements Screen {
         // Order matters! The UI gets the click first. If the UI doesn't use it,
         // it passes the click down to the camera handler.
         multiplexer.addProcessor(hud.getStage());
+
+        multiplexer.addProcessor(new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if(keycode == Input.Keys.ESCAPE){
+                    hud.togglePauseMenu();
+                    return true;
+                }
+                return false;
+            }
+        });
         multiplexer.addProcessor(inputHandler);
 
         Gdx.input.setInputProcessor(multiplexer);

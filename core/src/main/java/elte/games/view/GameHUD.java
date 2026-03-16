@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import org.w3c.dom.Text;
 
 public class GameHUD {
     private Stage stage;
@@ -55,10 +56,49 @@ public class GameHUD {
         bottomToolbar.add(new TextButton("3x", skin)).padRight(20);
 
         // 3b. Action Buttons (Bottom Center)
-        bottomToolbar.add(new TextButton("Build Road", skin)).padRight(10).width(100).height(40);
-        bottomToolbar.add(new TextButton("Assign Stop", skin)).padRight(10).width(100).height(40);
-        bottomToolbar.add(new TextButton("Assign Route", skin)).padRight(10).width(100).height(40);
-        bottomToolbar.add(new TextButton("Buy Vehicle", skin)).padRight(20).width(100).height(40);
+        TextButton buildRoudBtn = new TextButton("Build Road", skin);
+        buildRoudBtn.addListener(new ClickListener(){
+            @Override
+            public void clicked(InputEvent event, float x, float y){
+                //must be later changed by the real action required
+                System.out.println("Build road activated");
+            }
+        });
+        bottomToolbar.add(buildRoudBtn).padRight(10).width(100).height(40);
+
+
+        TextButton assignStopBtn = new TextButton("Assign Stop", skin);
+        assignStopBtn.addListener(new ClickListener(){
+            @Override
+            public void clicked(InputEvent event, float x, float y){
+                //must be later changed by the real action required
+                System.out.println("Assign Stop activated");
+            }
+        });
+        bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
+
+        TextButton assignRouteBtn = new TextButton("Assign Route", skin);
+        assignRouteBtn.addListener(new ClickListener(){
+            @Override
+            public void clicked(InputEvent event, float x, float y){
+                //must be later changed by the real action required
+                System.out.println("Assign Route activated");
+            }
+        });
+
+        bottomToolbar.add(assignRouteBtn).padRight(10).width(100).height(40);
+
+        TextButton buyVehicleBtn = new TextButton("Buy Vehicle", skin);
+        buyVehicleBtn.addListener(new ClickListener(){
+            @Override
+            public void clicked(InputEvent event, float x, float y){
+                //must be later changed by the real action required
+                System.out.println("Buy Vehicle activated");
+            }
+        });
+        bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
+
+
 
         // 3c. Money (Bottom Right)
         moneyLabel = new Label("$ 500,000", skin);
