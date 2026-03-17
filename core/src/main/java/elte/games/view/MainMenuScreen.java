@@ -40,7 +40,7 @@ public class MainMenuScreen implements Screen {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 // This code runs when "New Game" is clicked
-                ((Game) Gdx.app.getApplicationListener()).setScreen(new GameScreen(new GameModel()));
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new NewGameScreen());
             }
         });
 
