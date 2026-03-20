@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 // You will need to import these once you create them in their respective packages
-// import model.map.Map;
+
+import elte.games.model.core.map.Map;
+import elte.games.model.core.map.MapGenerator;
 // import model.economy.EconomyManager;
 // import model.transport.Vehicle;
 // import model.transport.Route;
@@ -13,10 +15,10 @@ import java.util.List;
 
 public class GameModel {
     // 1. The Game Board
-    // private Map map;
+     private Map map;
 
     // 2. The Money and History
-    // private EconomyManager economy;
+//     private EconomyManager economy;
 
     // 3. The In-Game Clock
     private GameTime time;
@@ -28,9 +30,10 @@ public class GameModel {
 
     public GameModel() {
         // We initialize all the core systems when a new game starts
-        // this.map = new Map(50, 50); // Example 50x50 grid
         // this.economy = new EconomyManager();
         this.time = new GameTime();
+        MapGenerator generator = new MapGenerator(12345L, "simplex");
+        this.map = generator.generate(80, 60);
 
         // this.vehicles = new ArrayList<>();
         // this.routes = new ArrayList<>();
@@ -38,13 +41,13 @@ public class GameModel {
     }
 
     // --- GETTERS (For the View to read data) ---
+    public Map getMap()      { return map; }
+    public GameTime getTime() { return time; }
 
-    /* public Map getMap() { return map; }
+    /*
     public EconomyManager getEconomy() { return economy; }
     public List<Vehicle> getVehicles() { return vehicles; }
     public List<Route> getRoutes() { return routes; }
     public List<Stop> getStops() { return stops; }
     */
-
-    public GameTime getTime() { return time; }
 }
