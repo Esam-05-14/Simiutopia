@@ -1,17 +1,16 @@
 package elte.games.model.core.map;
 
 import elte.games.model.core.enums.BridgeType;
+import elte.games.model.core.enums.TileType;
 
 public class BridgeTile extends Tile {
     private BridgeType bridgeType;
-    private float maxSpeed;
-    private int length;
+    private boolean isHorizontal;
 
-    public BridgeTile(int gridX, int gridY, elte.games.model.core.enums.BridgeType bridgeType, float maxSpeed, int length) {
-        super(gridX, gridY, elte.games.model.core.enums.TileType.BRIDGE);
+    public BridgeTile(int gridX, int gridY, elte.games.model.core.enums.BridgeType bridgeType, boolean isHorizontal) {
+        super(gridX, gridY, TileType.BRIDGE);
         this.bridgeType = bridgeType;
-        this.maxSpeed = maxSpeed;
-        this.length = length;
+        this.isHorizontal = isHorizontal;
     }
 
     @Override public boolean isBuildable() { return false; }
@@ -20,8 +19,8 @@ public class BridgeTile extends Tile {
 
     public BridgeType getBridgeType() { return bridgeType; }
     public void setBridgeType(BridgeType bridgeType) { this.bridgeType = bridgeType; }
-    public float getMaxSpeed() { return maxSpeed; }
-    public void setMaxSpeed(float maxSpeed) { this.maxSpeed = maxSpeed; }
-    public int getLength() { return length; }
-    public void setLength(int length) { this.length = length; }
+
+    public boolean isHorizontal() {
+        return isHorizontal;
+    }
 }
