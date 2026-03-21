@@ -32,7 +32,7 @@ public class GameModel {
         // We initialize all the core systems when a new game starts
         // this.economy = new EconomyManager();
         this.time = new GameTime();
-        MapGenerator generator = new MapGenerator(12345L, "simplex");
+        MapGenerator generator = new MapGenerator(54321L, "simplex");
         this.map = generator.generate(80, 60);
 
         // this.vehicles = new ArrayList<>();
@@ -43,6 +43,18 @@ public class GameModel {
     // --- GETTERS (For the View to read data) ---
     public Map getMap()      { return map; }
     public GameTime getTime() { return time; }
+
+    public void update(float scaledDelta) {
+        // advance time
+        boolean isNewDay = time.advanceTime(scaledDelta);
+        if(isNewDay){
+            System.out.println("new day! " + time.getFormattedDate());
+            // update the economy
+        }
+        // move vehicles
+    }
+
+
 
     /*
     public EconomyManager getEconomy() { return economy; }

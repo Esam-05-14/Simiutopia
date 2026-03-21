@@ -12,23 +12,30 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import elte.games.model.core.GameLoop;
+import elte.games.model.core.GameTime;
+import elte.games.model.core.enums.GameSpeed;
 import org.w3c.dom.Text;
 
 public class GameHUD {
     private Stage stage;
     private Skin skin;
 
+    private GameLoop gameLoop;
+
     // UI Elements we need to update later
     private Label moneyLabel;
     private Label dateLabel;
     private Label detailsLabel;
     private Table pauseMenuWindow;
-    public GameHUD() {
+    public GameHUD(GameLoop gameLoop) {
+        this.gameLoop = gameLoop;
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
         buildHUD();
         buildPauseMenu();
+
         // TODO: Initialize fonts, money labels, and build menus
     }
 
@@ -50,12 +57,49 @@ public class GameHUD {
         bottomToolbar.setBackground("default-pane");
 
         // 3a. Time Controls (Bottom Left)
-        dateLabel = new Label("3 March 2023", skin);
+        dateLabel = new Label("2020 05 30", skin);
         bottomToolbar.add(dateLabel).padRight(15);
-        bottomToolbar.add(new TextButton("||", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("1x", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("2x", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("3x", skin)).padRight(20);
+        TextButton pauseBtn = new TextButton("||", skin);
+        TextButton speed1xBtn = new TextButton("1x", skin);
+        TextButton speed2xBtn = new TextButton("2x", skin);
+        TextButton speed4xBtn = new TextButton("4x", skin);
+
+        pauseBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                gameLoop.togglePause();
+            }
+        });
+
+        speed1xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause(); // Unpause if it was paused
+                gameLoop.setSpeed(GameSpeed.NORMAL);
+            }
+        });
+
+        speed2xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause();
+                gameLoop.setSpeed(GameSpeed.FAST);
+            }
+        });
+
+        speed4xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause();
+                gameLoop.setSpeed(GameSpeed.VERY_FAST);
+            }
+        });
+
+        // Add them to the toolbar
+        bottomToolbar.add(pauseBtn).padRight(5);
+        bottomToolbar.add(speed1xBtn).padRight(5);
+        bottomToolbar.add(speed2xBtn).padRight(5);
+        bottomToolbar.add(speed4xBtn).padRight(20);
 
         // 3b. Action Buttons (Bottom Center)
         TextButton buildRoudBtn = new TextButton("Build Road", skin);
@@ -183,6 +227,12 @@ public class GameHUD {
         pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
     }
 
+    public void updateDateLabel(String currentFormattedDate) {
+        if (dateLabel != null) {
+            dateLabel.setText(currentFormattedDate);
+        }
+    }
+
     public void render() {
         stage.act(Gdx.graphics.getDeltaTime());
         stage.draw();
@@ -210,4 +260,6 @@ public class GameHUD {
     public InputProcessor getStage() {
         return stage;
     }
+
+
 }

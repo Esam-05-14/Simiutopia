@@ -2,6 +2,7 @@ package elte.games.view;
 
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.GL20;
+import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameModel;
 
 public class GameScreen implements Screen {
@@ -10,13 +11,15 @@ public class GameScreen implements Screen {
     private GameHUD hud;
     private MinimapRenderer minimap;
     private InputHandler inputHandler;
+    private GameLoop gameLoop;
 
 
     public GameScreen(GameModel model) {
         this.model = model;
         this.renderer = new WorldRenderer();
-        this.hud = new GameHUD();
         this.minimap = new MinimapRenderer();
+        this.gameLoop = new GameLoop(model);
+        this.hud = new GameHUD(gameLoop);
 
         this.inputHandler = new InputHandler(renderer.getCamera());
     }
@@ -48,12 +51,14 @@ public class GameScreen implements Screen {
     @Override
     public void render(float delta) {
         // 1. Update Game Logic (Time, Vehicles, Economy)
-        // model.update(delta);
+        gameLoop.update(delta);
 
+        String currentTimeText = model
+            .getTime().getFormattedDate();
+        hud.updateDateLabel(currentTimeText);
         Gdx.gl.glClearColor(0.1f,0.1f,0.15f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        renderer.render(model, delta);
 
         // 2. Draw the 2.5D Map and Vehicles
         renderer.render(model, delta);

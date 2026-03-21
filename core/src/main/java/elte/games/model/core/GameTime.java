@@ -1,9 +1,20 @@
 package elte.games.model.core;
 
+import elte.games.model.core.enums.GameSpeed;
+
 public class GameTime {
 
+
+
     private float currentTime;   // seconds since game start
-    private float tickRate;      // speed multiplier
+
+
+    private int currentDayTracker; // Remembers what day it is to detect changes
+
+    // TIME SCALE: How fast the game naturally runs at 1x speed.
+    // 1 real second = 1 in-game hour (3600 seconds)
+    private static final float REAL_SEC_TO_IN_GAME_SEC = 3600f;
+
 
     private static final int SECONDS_PER_DAY = 86400;
     private static final int SECONDS_PER_HOUR = 3600;
@@ -11,11 +22,21 @@ public class GameTime {
 
     public GameTime() {
         this.currentTime = 0f;
-        this.tickRate = 1f;
+        this.currentDayTracker = 1;
     }
 
-    public void advanceTime(float delta) {
-        currentTime += delta * tickRate;
+    public boolean advanceTime(float delta) {
+
+        currentTime += delta * REAL_SEC_TO_IN_GAME_SEC ;
+
+        int calculatedDay = (int) (currentTime / SECONDS_PER_DAY) + 1;
+
+        // Did we cross midnight?
+        if (calculatedDay > currentDayTracker){
+            currentDayTracker = calculatedDay;
+            return true; // a new day begun
+        }
+        return false;
     }
 
     public String getFormattedDate() {
@@ -41,11 +62,6 @@ public class GameTime {
         return currentTime;
     }
 
-    public float getTickRate() {
-        return tickRate;
-    }
 
-    public void setTickRate(float tickRate) {
-        this.tickRate = tickRate;
-    }
+
 }
