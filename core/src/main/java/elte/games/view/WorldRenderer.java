@@ -6,232 +6,200 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import elte.games.model.core.GameModel;
-import elte.games.model.core.enums.FacilityType;
-import elte.games.model.core.map.*;
+import elte.games.model.core.enums.Direction;
+import elte.games.model.core.map.RoadTile;
+import elte.games.model.core.map.WaterTile;
+import elte.games.model.core.map.ForestTile;
+import elte.games.model.core.map.Tile;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class WorldRenderer {
+    private final SpriteBatch batch;
+    private final OrthographicCamera camera;
+    private final Viewport viewport;
+    private final Map<String, Texture> textures;
 
-    private SpriteBatch batch;
-    private OrthographicCamera camera;
-    private Map<String, Texture> textures;
-
-    private final float TILE_WIDTH  = 128f;
+    private final float TILE_WIDTH = 128f;
     private final float TILE_HEIGHT = 64f;
 
     public WorldRenderer() {
-        batch    = new SpriteBatch();
-        camera   = new OrthographicCamera();
+        batch = new SpriteBatch();
+        camera = new OrthographicCamera();
+        viewport = new ExtendViewport(800, 600, camera);
         textures = new HashMap<>();
+
         loadTextures();
     }
 
-    // -------------------------------------------------------------------------
-    //  Texture loading — reads every PNG from landscapes/ AND buildings/
-    // -------------------------------------------------------------------------
     private void loadTextures() {
-        loadFolder("landscapes");
-        loadFolder("buildings");
+        String[] mapTextures = {
+            "grass", "water", "dirt", "sand", "forest_1_trees",
+            "road_straight_ns", "road_straight_we",
+            "road_curve_ne", "road_curve_nw", "road_curve_se", "road_curve_sw",
+            "road_t_nwe", "road_t_sen", "road_t_swe", "road_t_swn", "road_4way"
+        };
+
+        for (String name : mapTextures) {
+            FileHandle fh = Gdx.files.internal("landscapes/" + name + ".png");
+            if (fh.exists()) textures.put(name, new Texture(fh));
+        }
+
+        String[] vehicleTextures = {
+            "truckRed1_e", "truckRed1_n", "truckRed1_s", "truckRed1_w",
+            "truckRed1_ne", "truckRed1_nw", "truckRed1_se", "truckRed1_sw"
+        };
+
+        for (String name : vehicleTextures) {
+            FileHandle fh = Gdx.files.internal("vehicles/" + name + ".png");
+            if (fh.exists()) textures.put(name, new Texture(fh));
+        }
     }
 
-    private void loadFolder(String folderName) {
-        FileHandle dir = Gdx.files.internal(folderName);
-        if (!dir.exists() || !dir.isDirectory()) {
-            System.err.println("WARNING: assets/" + folderName + " not found!");
-            return;
-        }
-        for (FileHandle file : dir.list()) {
-            if (file.extension().equalsIgnoreCase("png")) {
-                textures.put(file.nameWithoutExtension(), new Texture(file));
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    //  Main render
-    // -------------------------------------------------------------------------
     public void render(GameModel model, float delta) {
         camera.update();
         batch.setProjectionMatrix(camera.combined);
+
         batch.begin();
 
         elte.games.model.core.map.Map gameMap = model.getMap();
-        if (gameMap == null || gameMap.getTiles() == null) {
-            batch.end();
-            return;
+        if (gameMap != null && gameMap.getTiles() != null) {
+            for (int x = gameMap.getWidth() - 1; x >= 0; x--) {
+                for (int y = gameMap.getHeight() - 1; y >= 0; y--) {
+                    Tile tile = gameMap.getTile(x, y);
+                    if (tile == null) continue;
+
+                    Vector2 screenPos = gridToIso(x, y);
+                    Texture texToDraw = textures.get("grass");
+
+                    if (tile instanceof RoadTile) {
+                        texToDraw = determineRoadTexture((RoadTile) tile);
+                    } else if (tile instanceof WaterTile) {
+                        texToDraw = textures.get("water");
+                    } else if (tile instanceof ForestTile) {
+                        texToDraw = textures.get("forest_1_trees");
+                    }
+
+                    if (texToDraw != null) {
+                        batch.draw(texToDraw, screenPos.x, screenPos.y);
+                    }
+                }
+            }
         }
 
-        Tile[][] tiles     = gameMap.getTiles();
-        int      mapWidth  = gameMap.getWidth();
-        int      mapHeight = gameMap.getHeight();
+        if (model.getVehicles() != null) {
+            for (elte.games.model.core.Transport.Vehicle v : model.getVehicles()) {
 
-        for (int y = mapHeight - 1; y >= 0; y--) {
-            for (int x = mapWidth - 1; x >= 0; x--) {
-                Tile tile = tiles[y][x];
-                if (tile == null) continue;
+                float drawX = v.currentX + (v.targetX - v.currentX) * v.progress;
+                float drawY = v.currentY + (v.targetY - v.currentY) * v.progress;
 
-                Texture tex = pickTexture(tile, x, y, tiles, mapWidth, mapHeight);
-                if (tex == null) continue;
+                Vector2 truckPos = gridToIso(drawX, drawY);
 
-                Vector2 pos = gridToIso(x, y);
-                batch.draw(tex, pos.x, pos.y);
+                // Fetch the correctly rotated texture!
+                String texName = getVehicleTextureName(v);
+                Texture truckTex = textures.get(texName);
+
+                if (truckTex != null) {
+                    batch.draw(truckTex, truckPos.x, truckPos.y + (TILE_HEIGHT / 4f));
+                }
             }
         }
 
         batch.end();
     }
 
-    // -------------------------------------------------------------------------
-    //  Texture selection
-    // -------------------------------------------------------------------------
-    private Texture pickTexture(Tile tile, int x, int y,
-                                Tile[][] tiles, int w, int h) {
+    private String getVehicleTextureName(elte.games.model.core.Transport.Vehicle v) {
+        Direction dir = v.getCurrentHeading();
+        if (dir == null) return "truckRed1_se"; // Default parked direction
 
-        if (tile instanceof RoadTile)    return pickRoadTexture(x, y, tiles, w, h);
-        if (tile instanceof WaterTile)   return get("water");
-        if (tile instanceof BridgeTile)  return get("bridge_we");
+        if (dir == Direction.EAST) return "truckRed1_ne";
+        if (dir == Direction.WEST) return "truckRed1_sw";
+        if (dir == Direction.SOUTH) return "truckRed1_nw";
+        if (dir == Direction.NORTH) return "truckRed1_se";
 
-        // Forest — no PNG yet, show dirt as placeholder
-        if (tile instanceof ForestTile) {
-            int count = ((ForestTile) tile).getTreeCount();
-            return get("forest_" + count + "_trees"); // matches forest_1_tree.png etc.
-        }
-
-        if (tile instanceof CityTile)    return pickCityTexture((CityTile) tile, x, y);
-        if (tile instanceof FacilityTile) return pickFacilityTexture((FacilityTile) tile, x, y);
-
-        return get("grass"); // GrassTile default
+        return "truckRed1_se";
     }
 
-    // -------------------------------------------------------------------------
-    //  City tile rendering
-    //
-    //  3x3 block layout:
-    //    S S S      S = sand  (city pavement ground, no-build zone)
-    //    S B S      B = building image (cycles 1-4 per city ID)
-    //    S S S
-    // -------------------------------------------------------------------------
-    private Texture pickCityTexture(CityTile ct, int x, int y) {
-        java.util.List<Tile> cityTiles = ct.getCity().getTiles();
-        if (cityTiles.isEmpty()) return get("sand");
+    private Texture determineRoadTexture(RoadTile road) {
+        Set<Direction> conns = road.getConnections();
+        String textureName = "road_straight_we";
 
-        Tile corner  = cityTiles.get(0);
-        int  centreX = corner.getGridX() + 1;
-        int  centreY = corner.getGridY() + 1;
+        int count = conns.size();
 
-        if (x == centreX && y == centreY) {
-            // Centre tile: pick building image based on city ID, cycles through 1-4
-            int buildingIndex = ((ct.getCity().getId() - 1) % 4) + 1;
-            Texture bld = get("building" + buildingIndex);
-            return (bld != null) ? bld : get("sand");
-        }
-
-        // All 8 surrounding tiles: pavement
-        return get("sand");
-    }
-
-    // -------------------------------------------------------------------------
-    //  Facility tile rendering
-    //
-    //  2x2 block layout:
-    //    F D      F = factory image (paper_factory, steel_factory, wood_factory)
-    //    D D      D = dirt (industrial ground for the other 3 tiles)
-    // -------------------------------------------------------------------------
-    private Texture pickFacilityTexture(FacilityTile ft, int x, int y) {
-        java.util.List<Tile> facTiles = ft.getFacility().getTiles();
-        if (facTiles.isEmpty()) return get("dirt");
-
-        Tile corner = facTiles.get(0);
-        if (x == corner.getGridX() && y == corner.getGridY()) {
-            // Top-left tile: show the specific factory building
-            FacilityType type = ft.getFacility().getType();
-            switch (type) {
-                case PAPER_FACTORY: return get("paper_factory");
-                case STEEL_FACTORY: return get("steel_factory");
-                case WOOD_FACTORY:  return get("wood_factory");
-                default:            return get("building4");
+        if (count == 0 || count == 1) {
+            if (conns.contains(Direction.NORTH) || conns.contains(Direction.SOUTH)) {
+                textureName = "road_straight_ns";
+            } else {
+                textureName = "road_straight_we";
             }
+        } else if (count == 2) {
+            if (conns.contains(Direction.NORTH) && conns.contains(Direction.SOUTH)) {
+                textureName = "road_straight_ns";
+            } else if (conns.contains(Direction.EAST) && conns.contains(Direction.WEST)) {
+                textureName = "road_straight_we";
+            } else if (conns.contains(Direction.NORTH) && conns.contains(Direction.EAST)) {
+                textureName = "road_curve_nw";
+            } else if (conns.contains(Direction.NORTH) && conns.contains(Direction.WEST)) {
+                textureName = "road_curve_sw";
+            } else if (conns.contains(Direction.SOUTH) && conns.contains(Direction.EAST)) {
+                textureName = "road_curve_ne";
+            } else if (conns.contains(Direction.SOUTH) && conns.contains(Direction.WEST)) {
+                textureName = "road_curve_se";
+            }
+        } else if (count == 3) {
+            if (!conns.contains(Direction.SOUTH)) textureName = "road_t_swe";
+            if (!conns.contains(Direction.WEST))  textureName = "road_t_swn";
+            if (!conns.contains(Direction.NORTH)) textureName = "road_t_nwe";
+            if (!conns.contains(Direction.EAST))  textureName = "road_t_sen";
+        } else if (count == 4) {
+            textureName = "road_4way";
         }
 
-        // Other 3 tiles of the 2x2 block: industrial ground
-        return get("dirt");
+        return textures.get(textureName);
     }
 
-    // -------------------------------------------------------------------------
-    //  Road texture selection
-    //
-    //  Checks which neighbours are roads and picks the right directional sprite.
-    //  ne = x+1, sw = x-1, nw = y+1, se = y-1  (isometric directions)
-    // -------------------------------------------------------------------------
-    private Texture pickRoadTexture(int x, int y, Tile[][] tiles, int w, int h) {
-        // Isometric visual mapping
-        boolean ne = isRoad(tiles, x + 1, y, w, h);
-        boolean sw = isRoad(tiles, x - 1, y, w, h);
-        boolean nw = isRoad(tiles, x, y + 1, w, h);
-        boolean se = isRoad(tiles, x, y - 1, w, h);
-
-        int connections = (ne ? 1 : 0) + (sw ? 1 : 0) + (nw ? 1 : 0) + (se ? 1 : 0);
-
-        // 4-way intersection
-        if (connections == 4) return get("road_4way");
-
-        // T-Junctions (Exact names from assets.txt)
-        if (nw && ne && se && !sw) return get("road_t_sen");
-        if (ne && se && sw && !nw) return get("road_t_swe");
-        if (se && sw && nw && !ne) return get("road_t_swn");
-        if (sw && nw && ne && !se) return get("road_t_nwe");
-
-        // Curves (FIXED: Exact names from assets.txt)
-        if (ne && nw && !se && !sw) return get("road_curve_nw");
-        if (nw && sw && !ne && !se) return get("road_curve_sw");
-        if (sw && se && !ne && !nw) return get("road_curve_se");
-        if (se && ne && !nw && !sw) return get("road_curve_ne");
-
-        // Straight roads
-        if ((nw && se) || (nw && !ne && !sw && !se) || (se && !ne && !sw && !nw)) return get("road_straight_ns");
-        return get("road_straight_we");
+    public void resize(int width, int height) {
+        viewport.update(width, height, false);
+        camera.position.set(0, 300, 0);
+        camera.zoom = 1.0f;
+        camera.update();
     }
 
-    private boolean isRoad(Tile[][] tiles, int x, int y, int w, int h) {
-        if (x < 0 || x >= w || y < 0 || y >= h) return false;
-        return tiles[y][x] instanceof RoadTile;
-    }
-
-    private Texture get(String key) {
-        return textures.getOrDefault(key, null);
-    }
-
-    // -------------------------------------------------------------------------
-    //  Coordinate conversion
-    // -------------------------------------------------------------------------
     public Vector2 gridToIso(float gridX, float gridY) {
-        float screenX = (gridX - gridY) * (TILE_WIDTH  / 2f);
+        float screenX = (gridX - gridY) * (TILE_WIDTH / 2f);
         float screenY = (gridX + gridY) * (TILE_HEIGHT / 2f);
         return new Vector2(screenX, screenY);
     }
 
     public Vector2 isoToGrid(float screenX, float screenY) {
-        // TODO: inverse for mouse picking
-        return new Vector2(0, 0);
-    }
+        Vector3 worldCoords = viewport.unproject(new Vector3(screenX, screenY, 0));
 
-    // -------------------------------------------------------------------------
-    //  LibGDX lifecycle
-    // -------------------------------------------------------------------------
-    public void resize(int width, int height) {
-        camera.setToOrtho(false, width, height);
-        camera.position.set(640, 800, 0);
-        camera.update();
+        float offsetX = worldCoords.x - (TILE_WIDTH / 2f);
+        float offsetY = worldCoords.y - (TILE_HEIGHT / 2f);
+
+        float halfWidth = TILE_WIDTH / 2f;
+        float halfHeight = TILE_HEIGHT / 2f;
+
+        float gridX = (offsetX / halfWidth + offsetY / halfHeight) / 2f;
+        float gridY = (offsetY / halfHeight - offsetX / halfWidth) / 2f;
+
+        return new Vector2((int) Math.round(gridX), (int) Math.round(gridY));
     }
 
     public OrthographicCamera getCamera() { return camera; }
-    public SpriteBatch getBatch()         { return batch; }
+    public Viewport getViewport() { return viewport; }
+    public SpriteBatch getBatch() { return batch; }
 
     public void dispose() {
         batch.dispose();
-        for (Texture tex : textures.values()) tex.dispose();
+        for (Texture tex : textures.values()) {
+            tex.dispose();
+        }
     }
 }

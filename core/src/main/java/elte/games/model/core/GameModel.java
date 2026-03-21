@@ -1,53 +1,77 @@
 package elte.games.model.core;
 
+import elte.games.model.core.map.Map;
+import elte.games.model.core.map.Tile;
+import elte.games.model.core.map.GrassTile;
+import elte.games.model.core.map.WaterTile;
+import elte.games.model.core.map.ForestTile;
+
+// Fixed the imports to correctly point to your Transport folder!
+import elte.games.model.core.Transport.Vehicle;
+import elte.games.model.core.Transport.Truck;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// You will need to import these once you create them in their respective packages
-
-import elte.games.model.core.map.Map;
-import elte.games.model.core.map.MapGenerator;
-// import model.economy.EconomyManager;
-// import model.transport.Vehicle;
-// import model.transport.Route;
-// import model.transport.Stop;
-
 public class GameModel {
-    // 1. The Game Board
-     private Map map;
-
-    // 2. The Money and History
-//     private EconomyManager economy;
-
-    // 3. The In-Game Clock
-    private GameTime time;
-
-    // 4. The Transport Network
-    // private List<Vehicle> vehicles;
-    // private List<Route> routes;
-    // private List<Stop> stops;
+    private final Map map;
+    private final GameTime time;
+    private final List<Vehicle> vehicles;
 
     public GameModel() {
-        // We initialize all the core systems when a new game starts
-        // this.economy = new EconomyManager();
         this.time = new GameTime();
-        MapGenerator generator = new MapGenerator(12345L, "simplex");
-        this.map = generator.generate(80, 60);
+        this.map = new Map();
 
-        // this.vehicles = new ArrayList<>();
-        // this.routes = new ArrayList<>();
-        // this.stops = new ArrayList<>();
+        this.map.setWidth(20);
+        this.map.setHeight(20);
+
+        vehicles = new ArrayList<>();
+        // Spawn a test truck exactly at tile coordinates (2, 2)
+        vehicles.add(new Truck(2, 2));
+
+        generateProceduralMap();
     }
 
-    // --- GETTERS (For the View to read data) ---
-    public Map getMap()      { return map; }
-    public GameTime getTime() { return time; }
+    private void generateProceduralMap() {
+        int width = map.getWidth();
+        int height = map.getHeight();
+        Tile[][] startingTiles = new Tile[height][width];
 
-    /*
-    public EconomyManager getEconomy() { return economy; }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                startingTiles[y][x] = new GrassTile(x, y);
+            }
+        }
+
+        int riverX = width / 2;
+        for (int y = 0; y < height; y++) {
+            startingTiles[y][riverX] = new WaterTile(riverX, y, false);
+            if (Math.random() > 0.5) {
+                riverX += (Math.random() > 0.5 ? 1 : -1);
+            }
+            riverX = Math.max(0, Math.min(width - 1, riverX));
+            startingTiles[y][riverX] = new WaterTile(riverX, y, false);
+        }
+
+        for (int i = 0; i < (width * height) / 3; i++) {
+            int rx = (int) (Math.random() * width);
+            int ry = (int) (Math.random() * height);
+
+            if (startingTiles[ry][rx] instanceof GrassTile) {
+                startingTiles[ry][rx] = new ForestTile(rx, ry);
+            }
+        }
+
+        this.map.setTiles(startingTiles);
+    }
+
+    public void update(float delta) {
+        for (Vehicle v : vehicles) {
+            v.update(delta, this.map);
+        }
+    }
+
+    public Map getMap() { return map; }
+    public GameTime getTime() { return time; }
     public List<Vehicle> getVehicles() { return vehicles; }
-    public List<Route> getRoutes() { return routes; }
-    public List<Stop> getStops() { return stops; }
-    */
 }

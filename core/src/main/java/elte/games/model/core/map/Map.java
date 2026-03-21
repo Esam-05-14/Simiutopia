@@ -2,6 +2,7 @@ package elte.games.model.core.map;
 
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Road;
+import elte.games.model.core.enums.Direction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,103 +42,82 @@ public class Map {
         int y = t.getGridY();
 
         if (isInBounds(x, y - 1)) {
-            neighbours.add(getTile(x, y - 1)); // up
+            neighbours.add(getTile(x, y - 1)); // up (North)
         }
         if (isInBounds(x + 1, y)) {
-            neighbours.add(getTile(x + 1, y)); // right
+            neighbours.add(getTile(x + 1, y)); // right (East)
         }
         if (isInBounds(x, y + 1)) {
-            neighbours.add(getTile(x, y + 1)); // down
+            neighbours.add(getTile(x, y + 1)); // down (South)
         }
         if (isInBounds(x - 1, y)) {
-            neighbours.add(getTile(x - 1, y)); // left
+            neighbours.add(getTile(x - 1, y)); // left (West)
         }
 
         return neighbours;
     }
 
+    // Existing method using Tile object
     public void addRoad(Tile t) {
-        if (t == null) {
-            return;
-        }
+        if (t == null) return;
+        addRoadByCoordinates(t.getGridX(), t.getGridY());
+    }
 
-        int x = t.getGridX();
-        int y = t.getGridY();
-
-        if (!isInBounds(x, y)) {
-            return;
-        }
+    // New method for InputHandler to use grid coordinates directly
+    public void addRoadByCoordinates(int x, int y) {
+        if (!isInBounds(x, y)) return;
 
         Tile currentTile = getTile(x, y);
 
-        if (currentTile == null) {
-            return;
+        if (currentTile == null) return;
+        if (currentTile instanceof RoadTile) return;
+        if (!currentTile.isBuildable()) return;
+
+        RoadTile newRoad = new RoadTile(x, y, 50.0f);
+        tiles[y][x] = newRoad;
+
+        // Update the visual connections for rendering
+        updateRoadConnections(x, y);
+    }
+
+    private void updateRoadConnections(int x, int y) {
+        RoadTile center = (RoadTile) getTile(x, y);
+        center.getConnections().clear();
+
+        // Check North (y - 1)
+        if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
+            center.getConnections().add(Direction.NORTH);
+            ((RoadTile) getTile(x, y - 1)).getConnections().add(Direction.SOUTH);
         }
-
-        if (currentTile instanceof RoadTile) {
-            return;
+        // Check South (y + 1)
+        if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
+            center.getConnections().add(Direction.SOUTH);
+            ((RoadTile) getTile(x, y + 1)).getConnections().add(Direction.NORTH);
         }
-
-        if (!currentTile.isBuildable()) {
-            return;
+        // Check East (x + 1)
+        if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
+            center.getConnections().add(Direction.EAST);
+            ((RoadTile) getTile(x + 1, y)).getConnections().add(Direction.WEST);
         }
-
-        tiles[y][x] = new RoadTile(x, y, DEFAULT_ROAD_SPEED_LIMIT);
+        // Check West (x - 1)
+        if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
+            center.getConnections().add(Direction.WEST);
+            ((RoadTile) getTile(x - 1, y)).getConnections().add(Direction.EAST);
+        }
     }
 
-    public Tile[][] getTiles() {
-        return tiles;
-    }
-
-    public void setTiles(Tile[][] tiles) {
-        this.tiles = tiles;
-    }
-
-    public int getWidth() {
-        return width;
-    }
-
-    public void setWidth(int width) {
-        this.width = width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public void setHeight(int height) {
-        this.height = height;
-    }
-
-    public List<City> getCities() {
-        return cities;
-    }
-
-    public void setCities(List<City> cities) {
-        this.cities = cities;
-    }
-
-    public List<Facility> getFacilities() {
-        return facilities;
-    }
-
-    public void setFacilities(List<Facility> facilities) {
-        this.facilities = facilities;
-    }
-
-    public List<Stop> getStops() {
-        return stops;
-    }
-
-    public void setStops(List<Stop> stops) {
-        this.stops = stops;
-    }
-
-    public List<Road> getRoads() {
-        return roads;
-    }
-
-    public void setRoads(List<Road> roads) {
-        this.roads = roads;
-    }
+    public Tile[][] getTiles() { return tiles; }
+    public void setTiles(Tile[][] tiles) { this.tiles = tiles; }
+    public int getWidth() { return width; }
+    public void setWidth(int width) { this.width = width; }
+    public int getHeight() { return height; }
+    public void setHeight(int height) { this.height = height; }
+    public List<City> getCities() { return cities; }
+    public void setCities(List<City> cities) { this.cities = cities; }
+    public List<Facility> getFacilities() { return facilities; }
+    public void setFacilities(List<Facility> facilities) { this.facilities = facilities; }
+    public List<Stop> getStops() { return stops; }
+    public void setStops(List<Stop> stops) { this.stops = stops; }
+    public List<Road> getRoads() { return roads; }
+    public void setRoads(List<Road> roads) { this.roads = roads; }
 }

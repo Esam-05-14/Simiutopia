@@ -11,25 +11,21 @@ public class GameScreen implements Screen {
     private MinimapRenderer minimap;
     private InputHandler inputHandler;
 
-
     public GameScreen(GameModel model) {
         this.model = model;
         this.renderer = new WorldRenderer();
         this.hud = new GameHUD();
         this.minimap = new MinimapRenderer();
 
-        this.inputHandler = new InputHandler(renderer.getCamera());
+        // UPDATED: Now passing the renderer and the model to the InputHandler
+        this.inputHandler = new InputHandler(renderer, model);
     }
 
     @Override
     public void show() {
-        // Creates a list of input receivers
         InputMultiplexer multiplexer = new InputMultiplexer();
 
-        // Order matters! The UI gets the click first. If the UI doesn't use it,
-        // it passes the click down to the camera handler.
         multiplexer.addProcessor(hud.getStage());
-
         multiplexer.addProcessor(new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
@@ -47,21 +43,13 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        // 1. Update Game Logic (Time, Vehicles, Economy)
-        // model.update(delta);
-
         Gdx.gl.glClearColor(0.1f,0.1f,0.15f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        renderer.render(model, delta);
+        model.update(delta);
 
-        // 2. Draw the 2.5D Map and Vehicles
         renderer.render(model, delta);
-
-        // 3. Draw the Minimap overlay
         minimap.renderMinimap(renderer.getBatch());
-
-        // 4. Draw the UI (Money, Buttons) on top of everything
         hud.render();
     }
 
@@ -71,20 +59,9 @@ public class GameScreen implements Screen {
         hud.resize(width, height);
     }
 
-    @Override
-    public void pause() {
-
-    }
-
-    @Override
-    public void resume() {
-
-    }
-
-    @Override
-    public void hide() {
-
-    }
+    @Override public void pause() {}
+    @Override public void resume() {}
+    @Override public void hide() {}
 
     @Override
     public void dispose() {
