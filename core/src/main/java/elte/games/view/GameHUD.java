@@ -1,7 +1,9 @@
 package elte.games.view;
 
+import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -149,6 +151,25 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 Gdx.app.exit();
+            }
+        });
+
+        exitMainBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // 1. Grab the main Game instance
+                Game game = (Game) Gdx.app.getApplicationListener();
+
+                // 2. Save a reference to the current GameScreen so we can destroy it
+                Screen currentScreen = game.getScreen();
+
+                // 3. Switch back to your friend's Main Menu
+                game.setScreen(new MainMenuScreen());
+
+                // 4. CRITICAL: Dispose of the heavy game world and HUD!
+                if (currentScreen != null) {
+                    currentScreen.dispose();
+                }
             }
         });
 
