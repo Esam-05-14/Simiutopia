@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import elte.games.model.core.GameModel;
+import com.badlogic.gdx.Gdx;
 
 public class InputHandler implements InputProcessor {
 
@@ -39,14 +40,47 @@ public class InputHandler implements InputProcessor {
 
     @Override
     public boolean touchUp(int screenX, int screenY, int pointer, int button) {
-        if (!isDragging && button == Input.Buttons.LEFT) {
+        if (model == null || model.getMap() == null) return false;
+
+        int mapWidth = model.getMap().getWidth();
+        int mapHeight = model.getMap().getHeight();
+
+        // 1. Check if we clicked on the Professional Minimap!
+        // LibGDX registers mouse Y-coordinates upside down, so we flip it to match our UI
+        int invertedY = Gdx.graphics.getHeight() - screenY;
+
+        // Match the 5f Tile Size and 20f Padding from MinimapRenderer
+        float mmWidth = mapWidth * 5f;
+        float mmHeight = mapHeight * 5f;
+
+        // MINIMAP HITBOX DETECTION
+        if (screenX >= 20 && screenX <= 20 + mmWidth && invertedY >= 20 && invertedY <= 20 + mmHeight) {
+
+            // Reverse-engineer the pixel you clicked into a Map Grid Coordinate
+            float clickedGridX = (screenX - 20f) / 5f;
+            float clickedGridY = mapHeight - 1 - ((invertedY - 20f) / 5f);
+
+            // Convert that grid coordinate into an Isometric World position
+            Vector2 worldPos = renderer.gridToIso(clickedGridX, clickedGridY);
+
+            // Instantly snap the main camera to that exact location!
+            renderer.getCamera().position.set(worldPos.x, worldPos.y, 0);
+
+            return true; // We handled the UI click, so DO NOT build a road here!
+        }
+
+        // 2. If we didn't click the minimap, do normal road building/demolishing
+        if (!isDragging) {
             Vector2 gridPos = renderer.isoToGrid(screenX, screenY);
             int x = (int) gridPos.x;
             int y = (int) gridPos.y;
 
-            if (model != null && model.getMap() != null) {
+            if (button == Input.Buttons.LEFT) {
+                // Left Click: Build Road
                 model.getMap().addRoadByCoordinates(x, y);
-                System.out.println("Built road at: " + x + ", " + y);
+            } else if (button == Input.Buttons.RIGHT) {
+                // Right Click: Demolish Road
+                model.getMap().removeRoadByCoordinates(x, y);
             }
         }
         return true;

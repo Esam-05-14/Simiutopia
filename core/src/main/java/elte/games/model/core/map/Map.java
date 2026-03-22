@@ -80,6 +80,33 @@ public class Map {
         updateRoadConnections(x, y);
     }
 
+    public void removeRoadByCoordinates(int x, int y) {
+        if (!isInBounds(x, y)) return;
+
+        Tile currentTile = getTile(x, y);
+
+        // Only proceed if the tile we clicked is actually a road
+        if (currentTile instanceof RoadTile) {
+
+            // 1. Break the graph connections with the neighbors!
+            if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
+                ((RoadTile) getTile(x, y - 1)).getConnections().remove(Direction.SOUTH);
+            }
+            if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
+                ((RoadTile) getTile(x, y + 1)).getConnections().remove(Direction.NORTH);
+            }
+            if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
+                ((RoadTile) getTile(x + 1, y)).getConnections().remove(Direction.WEST);
+            }
+            if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
+                ((RoadTile) getTile(x - 1, y)).getConnections().remove(Direction.EAST);
+            }
+
+            // 2. Remove the road and replace it with a fresh GrassTile
+            tiles[y][x] = new GrassTile(x, y);
+        }
+    }
+
     private void updateRoadConnections(int x, int y) {
         RoadTile center = (RoadTile) getTile(x, y);
         center.getConnections().clear();

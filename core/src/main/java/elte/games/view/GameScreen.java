@@ -49,7 +49,7 @@ public class GameScreen implements Screen {
         model.update(delta);
 
         renderer.render(model, delta);
-        minimap.renderMinimap(renderer.getBatch());
+        minimap.render(model, renderer);
         hud.render();
     }
 
