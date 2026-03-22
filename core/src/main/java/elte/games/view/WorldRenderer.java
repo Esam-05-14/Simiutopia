@@ -92,7 +92,7 @@ public class WorldRenderer {
 
         if (tile instanceof RoadTile)    return pickRoadTexture(x, y, tiles, w, h);
         if (tile instanceof WaterTile)   return get("water");
-        if (tile instanceof BridgeTile)  return get("bridge_we");
+        if (tile instanceof BridgeTile)  return pickBridgeTexture((BridgeTile) tile);
 
         // Forest — no PNG yet, show dirt as placeholder
         if (tile instanceof ForestTile) {
@@ -158,6 +158,29 @@ public class WorldRenderer {
 
         // Other 3 tiles of the 2x2 block: industrial ground
         return get("dirt");
+    }
+
+    // -------------------------------------------------------------------------
+    //  Bridge texture selection
+    // -------------------------------------------------------------------------
+    private Texture pickBridgeTexture(BridgeTile bt) {
+        // Gets "wooden", "concrete", or "suspension"
+        String typeName = bt.getBridgeType().name().toLowerCase();
+
+        // Gets "we" (West-East/Horizontal) or "ns" (North-South/Vertical)
+        String direction = bt.isHorizontal() ? "we" : "ns";
+
+        // Combines them into strings like "bridge_wooden_we"
+        String textureName = "bridge_" + typeName + "_" + direction;
+
+        Texture tex = get(textureName);
+
+        // Fallback just in case you haven't drawn all 6 bridge images yet!
+        if (tex == null) {
+            return get("bridge_we"); // Falls back to your default
+        }
+
+        return tex;
     }
 
     // -------------------------------------------------------------------------
