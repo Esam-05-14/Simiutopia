@@ -171,7 +171,7 @@ public class WorldRenderer {
         String direction = bt.isHorizontal() ? "we" : "ns";
 
         // Combines them into strings like "bridge_wooden_we"
-        String textureName = "bridge_" + typeName + "_" + direction;
+        String textureName = "bridge_"  + direction;
 
         Texture tex = get(textureName);
 
