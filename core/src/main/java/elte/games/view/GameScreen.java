@@ -19,9 +19,10 @@ public class GameScreen implements Screen {
         this.renderer = new WorldRenderer();
         this.minimap = new MinimapRenderer();
         this.gameLoop = new GameLoop(model);
-        this.hud = new GameHUD(gameLoop);
 
-        this.inputHandler = new InputHandler(renderer.getCamera());
+        this.inputHandler = new InputHandler(renderer.getCamera(), model.getMap());
+        this.hud = new GameHUD(gameLoop, inputHandler);
+
     }
 
     @Override

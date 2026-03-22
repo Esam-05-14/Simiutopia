@@ -93,20 +93,32 @@ public class Map {
 
         tiles[y][x] = new RoadTile(x, y, DEFAULT_ROAD_SPEED_LIMIT);
     }
-
     public boolean canBuildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
-        // 1. Must be a perfectly straight horizontal or vertical line
-        if (startX != endX && startY != endY) return false;
+        System.out.println("--- Attempting to build bridge ---");
+        System.out.println("Start: (" + startX + ", " + startY + ") -> End: (" + endX + ", " + endY + ")");
+
+        // 1. Must be a perfectly straight line
+        if (startX != endX && startY != endY) {
+            System.out.println("FAIL: Bridge is not a straight line on the grid.");
+            return false;
+        }
 
         // 2. Enforce Max Distance limits
         int distance = Math.abs(startX - endX) + Math.abs(startY - endY) - 1;
-        if (distance < 1 || distance > type.getMaxDistance()) return false;
+        if (distance < 1 || distance > type.getMaxDistance()) {
+            System.out.println("FAIL: Distance is " + distance + ". Max allowed for " + type.name() + " is " + type.getMaxDistance());
+            return false;
+        }
 
-        // 3. Ensure Start and End are Land (Not Water)
+        // 3. Ensure Start and End are Land
         Tile startTile = getTile(startX, startY);
         Tile endTile = getTile(endX, endY);
-        if (startTile == null || startTile.getType() == TileType.WATER ||
-            endTile == null || endTile.getType() == TileType.WATER) {
+        if (startTile == null || startTile.getType() == elte.games.model.core.enums.TileType.WATER) {
+            System.out.println("FAIL: Start tile is water (or off map). Must start on land!");
+            return false;
+        }
+        if (endTile == null || endTile.getType() == elte.games.model.core.enums.TileType.WATER) {
+            System.out.println("FAIL: End tile is water (or off map). Must end on land!");
             return false;
         }
 
@@ -118,15 +130,50 @@ public class Map {
 
         while (currentX != endX || currentY != endY) {
             Tile midTile = getTile(currentX, currentY);
-            if (midTile == null || midTile.getType() != TileType.WATER) {
-                return false; // We hit an island or edge!
+            if (midTile == null || midTile.getType() != elte.games.model.core.enums.TileType.WATER) {
+                System.out.println("FAIL: Found a non-water tile at (" + currentX + ", " + currentY + ") in the middle of the bridge.");
+                return false;
             }
             currentX += dx;
             currentY += dy;
         }
 
+        System.out.println("SUCCESS: Bridge is valid!");
         return true;
     }
+//    public boolean canBuildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
+//        // 1. Must be a perfectly straight horizontal or vertical line
+//        if (startX != endX && startY != endY) return false;
+//
+//        // 2. Enforce Max Distance limits
+//        int distance = Math.abs(startX - endX) + Math.abs(startY - endY) - 1;
+//        if (distance < 1 || distance > type.getMaxDistance()) return false;
+//
+//        // 3. Ensure Start and End are Land (Not Water)
+//        Tile startTile = getTile(startX, startY);
+//        Tile endTile = getTile(endX, endY);
+//        if (startTile == null || startTile.getType() == TileType.WATER ||
+//            endTile == null || endTile.getType() == TileType.WATER) {
+//            return false;
+//        }
+//
+//        // 4. Ensure EVERY tile in between is WATER
+//        int dx = Integer.compare(endX, startX);
+//        int dy = Integer.compare(endY, startY);
+//        int currentX = startX + dx;
+//        int currentY = startY + dy;
+//
+//        while (currentX != endX || currentY != endY) {
+//            Tile midTile = getTile(currentX, currentY);
+//            if (midTile == null || midTile.getType() != TileType.WATER) {
+//                return false; // We hit an island or edge!
+//            }
+//            currentX += dx;
+//            currentY += dy;
+//        }
+//
+//        return true;
+//    }
 
     public void buildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
         if (!canBuildBridge(startX, startY, endX, endY, type)) {

@@ -7,13 +7,11 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
+import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.GameSpeed;
 import org.w3c.dom.Text;
 
@@ -22,14 +20,16 @@ public class GameHUD {
     private Skin skin;
 
     private GameLoop gameLoop;
+    private InputHandler inputHandler;
 
     // UI Elements we need to update later
     private Label moneyLabel;
     private Label dateLabel;
     private Label detailsLabel;
     private Table pauseMenuWindow;
-    public GameHUD(GameLoop gameLoop) {
+    public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
+        this.inputHandler = inputHandler;
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
@@ -102,6 +102,24 @@ public class GameHUD {
         bottomToolbar.add(speed4xBtn).padRight(20);
 
         // 3b. Action Buttons (Bottom Center)
+        SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
+        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.SUSPENSION);
+
+        TextButton buildBridgeBtn = new TextButton("Build Bridge", skin);
+
+        buildBridgeBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                BridgeType selectedType = bridgeTypeSelect.getSelected();
+                System.out.println("Bridge Mode Activated! Type: " + selectedType.name());
+
+                inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
+                // TODO: Tell the InputHandler to enter BRIDGE_MODE here!
+            }
+        });
+        bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
+        bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
+
         TextButton buildRoudBtn = new TextButton("Build Road", skin);
         buildRoudBtn.addListener(new ClickListener(){
             @Override

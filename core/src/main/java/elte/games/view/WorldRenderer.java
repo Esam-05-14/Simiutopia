@@ -19,8 +19,8 @@ public class WorldRenderer {
     private OrthographicCamera camera;
     private Map<String, Texture> textures;
 
-    private final float TILE_WIDTH  = 128f;
-    private final float TILE_HEIGHT = 64f;
+    private final float TILE_WIDTH  = 132f;
+    private final float TILE_HEIGHT = 66f;
 
     public WorldRenderer() {
         batch    = new SpriteBatch();
