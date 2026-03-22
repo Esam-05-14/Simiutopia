@@ -6,6 +6,7 @@ import java.util.List;
 
 // You will need to import these once you create them in their respective packages
 
+import elte.games.model.core.map.ForestGrowthSystem;
 import elte.games.model.core.map.Map;
 import elte.games.model.core.map.MapGenerator;
 // import model.economy.EconomyManager;
@@ -22,7 +23,7 @@ public class GameModel {
 
     // 3. The In-Game Clock
     private GameTime time;
-
+    private ForestGrowthSystem forestSystem;
     // 4. The Transport Network
     // private List<Vehicle> vehicles;
     // private List<Route> routes;
@@ -34,7 +35,7 @@ public class GameModel {
         this.time = new GameTime();
         MapGenerator generator = new MapGenerator(54321L, "simplex");
         this.map = generator.generate(80, 60);
-
+        forestSystem = new ForestGrowthSystem();
         // this.vehicles = new ArrayList<>();
         // this.routes = new ArrayList<>();
         // this.stops = new ArrayList<>();
@@ -48,6 +49,7 @@ public class GameModel {
         // advance time
         boolean isNewDay = time.advanceTime(scaledDelta);
         if(isNewDay){
+            forestSystem.update(this.map);
             System.out.println("new day! " + time.getFormattedDate());
             // update the economy
         }
