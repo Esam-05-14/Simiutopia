@@ -17,8 +17,10 @@ public class GameScreen implements Screen {
         this.hud = new GameHUD();
         this.minimap = new MinimapRenderer();
 
-        // UPDATED: Now passing the renderer and the model to the InputHandler
-        this.inputHandler = new InputHandler(renderer, model);
+        this.inputHandler = new InputHandler(model, renderer);
+
+
+        this.hud.setInputHandler(this.inputHandler);
     }
 
     @Override

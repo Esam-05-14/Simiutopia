@@ -7,15 +7,13 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Vehicle;
-import elte.games.model.core.map.ForestTile;
-import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
-import elte.games.model.core.map.WaterTile;
+import elte.games.model.core.map.*;
 
 public class MinimapRenderer {
     private final ShapeRenderer shapeRenderer;
 
-    private final float TILE_SIZE = 5f;
+    // FIX: Shrunk from 5f to 2f so the massive 80x60 map fits beautifully!
+    private final float TILE_SIZE = 2f;
     private final float PADDING_X = 20f;
     private final float PADDING_Y = 20f;
 
@@ -45,15 +43,10 @@ public class MinimapRenderer {
                 Tile tile = map.getTile(x, y);
                 if (tile == null) continue;
 
-                if (tile instanceof WaterTile) {
-                    shapeRenderer.setColor(Color.valueOf("#3b7dd8"));
-                } else if (tile instanceof ForestTile) {
-                    shapeRenderer.setColor(Color.valueOf("#1e5928"));
-                } else if (tile instanceof RoadTile) {
-                    shapeRenderer.setColor(Color.valueOf("#eeeeee"));
-                } else {
-                    shapeRenderer.setColor(Color.valueOf("#4ca34f"));
-                }
+                if (tile instanceof WaterTile) shapeRenderer.setColor(Color.valueOf("#3b7dd8"));
+                else if (tile instanceof ForestTile) shapeRenderer.setColor(Color.valueOf("#1e5928"));
+                else if (tile instanceof RoadTile) shapeRenderer.setColor(Color.valueOf("#eeeeee"));
+                else shapeRenderer.setColor(Color.valueOf("#4ca34f"));
 
                 float drawX = PADDING_X + (x * TILE_SIZE);
                 float drawY = PADDING_Y + ((height - 1 - y) * TILE_SIZE);

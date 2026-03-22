@@ -4,6 +4,8 @@ import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Road;
 import elte.games.model.core.enums.Direction;
 
+import com.badlogic.gdx.math.Vector2;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +19,11 @@ public class Map {
     private List<Facility> facilities;
     private List<Stop> stops;
     private List<Road> roads;
+
+    private List<Vector2> previewPath = new ArrayList<>();
+
+    public List<Vector2> getPreviewPath() { return previewPath; }
+    public void setPreviewPath(List<Vector2> path) { this.previewPath = path; }
 
     public Tile getTile(int x, int y) {
         if (!isInBounds(x, y)) {

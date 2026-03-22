@@ -23,6 +23,9 @@ public class GameHUD {
     private Label dateLabel;
     private Label detailsLabel;
     private Table pauseMenuWindow;
+    private InputHandler inputHandler;
+
+
     public GameHUD() {
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
@@ -32,7 +35,9 @@ public class GameHUD {
         // TODO: Initialize fonts, money labels, and build menus
     }
 
-
+    public void setInputHandler(InputHandler inputHandler) {
+        this.inputHandler = inputHandler;
+    }
 
     private void buildHUD() {
         // 1. The Root Table fills the whole screen
@@ -57,13 +62,14 @@ public class GameHUD {
         bottomToolbar.add(new TextButton("2x", skin)).padRight(5);
         bottomToolbar.add(new TextButton("3x", skin)).padRight(20);
 
-        // 3b. Action Buttons (Bottom Center)
         TextButton buildRoudBtn = new TextButton("Build Road", skin);
         buildRoudBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Build road activated");
+                // Trigger the AAA Shadow Preview logic!
+                if (inputHandler != null) {
+                    inputHandler.toggleBuildMode();
+                }
             }
         });
         bottomToolbar.add(buildRoudBtn).padRight(10).width(100).height(40);
