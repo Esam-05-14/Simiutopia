@@ -134,7 +134,7 @@ public class WorldRenderer {
         // Uses the NEW Road logic
         if (tile instanceof RoadTile)    return determineRoadTexture((RoadTile) tile);
         if (tile instanceof WaterTile)   return get("water");
-        
+
         // Uses the NEW Bridge logic
         if (tile instanceof BridgeTile)  return pickBridgeTexture((BridgeTile) tile);
 
@@ -184,13 +184,13 @@ public class WorldRenderer {
     private Texture pickBridgeTexture(BridgeTile bt) {
         String typeName = bt.getBridgeType().name().toLowerCase();
         String direction = bt.isHorizontal() ? "we" : "ns";
-        
+
         // Combines them into strings like "bridge_wooden_we"
         String textureName = "bridge_" + typeName + "_" + direction;
         Texture tex = get(textureName);
 
         if (tex == null) {
-            return get("bridge_we"); 
+            return get("bridge_we");
         }
         return tex;
     }
