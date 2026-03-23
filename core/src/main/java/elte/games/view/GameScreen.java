@@ -2,6 +2,7 @@ package elte.games.view;
 
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.GL20;
+import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameModel;
 
 public class GameScreen implements Screen {
@@ -10,24 +11,31 @@ public class GameScreen implements Screen {
     private GameHUD hud;
     private MinimapRenderer minimap;
     private InputHandler inputHandler;
+    private GameLoop gameLoop;
 
     public GameScreen(GameModel model) {
         this.model = model;
         this.renderer = new WorldRenderer();
-        this.hud = new GameHUD();
         this.minimap = new MinimapRenderer();
+        
+        // 1. Initialize the GameLoop first
+        this.gameLoop = new GameLoop(model);
 
+        // 2. Initialize the updated InputHandler (requires model and renderer)
         this.inputHandler = new InputHandler(model, renderer);
 
-
-        this.hud.setInputHandler(this.inputHandler);
+        // 3. Initialize the HUD with the loop and input handler
+        this.hud = new GameHUD(gameLoop, inputHandler);
     }
 
     @Override
     public void show() {
         InputMultiplexer multiplexer = new InputMultiplexer();
 
+        // UI gets input priority
         multiplexer.addProcessor(hud.getStage());
+        
+        // Escape key for Pause Menu
         multiplexer.addProcessor(new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
@@ -38,6 +46,8 @@ public class GameScreen implements Screen {
                 return false;
             }
         });
+        
+        // Map interactions (Roads, Bridges, Camera) get input last
         multiplexer.addProcessor(inputHandler);
 
         Gdx.input.setInputProcessor(multiplexer);
@@ -45,13 +55,24 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        Gdx.gl.glClearColor(0.1f,0.1f,0.15f, 1);
+        // 1. Update Game Logic via GameLoop (handles pause and fast-forward!)
+        gameLoop.update(delta);
+
+        // 2. Update HUD Labels
+        String currentTimeText = model.getTime().getFormattedDate();
+        hud.updateDateLabel(currentTimeText);
+
+        // 3. Clear Screen
+        Gdx.gl.glClearColor(0.1f, 0.1f, 0.15f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        model.update(delta);
-
+        // 4. Draw the 2.5D Map and Vehicles
         renderer.render(model, delta);
+
+        // 5. Draw the Minimap overlay (Using the new signature from your teammate's branch)
         minimap.render(model, renderer);
+
+        // 6. Draw the UI (Money, Buttons) on top of everything
         hud.render();
     }
 

@@ -18,11 +18,13 @@ public class GameLoop {
             return;
         }
 
-        // TODO:
+
         // advance game time
+        float scaledDelta = delta * gameSpeed.multiplier;
         // update vehicles
         // update routes
         // handle economy updates
+        model.update(scaledDelta);
     }
 
     public void setSpeed(GameSpeed speed) {

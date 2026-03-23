@@ -24,8 +24,8 @@ public class WorldRenderer {
     private Viewport viewport;
     private Map<String, Texture> textures;
 
-    private final float TILE_WIDTH  = 128f;
-    private final float TILE_HEIGHT = 64f;
+    private final float TILE_WIDTH  = 132f;
+    private final float TILE_HEIGHT = 66f;
 
     public WorldRenderer() {
         batch    = new SpriteBatch();
@@ -36,7 +36,6 @@ public class WorldRenderer {
     }
 
     // --- BULLETPROOF TEXTURE LOADER ---
-    // This fixes the gray screen by forcing the engine to load every specific file!
     private void loadTextures() {
         String[] landscapes = {
             "grass", "water", "dirt", "sand", "bridge_we",
@@ -93,11 +92,7 @@ public class WorldRenderer {
                         batch.draw(texToDraw, screenPos.x, screenPos.y);
                     }
                 }
-
-
-
             }
-
 
             java.util.List<Vector2> preview = gameMap.getPreviewPath();
             if (preview != null && !preview.isEmpty()) {
@@ -132,12 +127,23 @@ public class WorldRenderer {
         batch.end();
     }
 
+    // -------------------------------------------------------------------------
+    //  Texture selection
+    // -------------------------------------------------------------------------
     private Texture pickTexture(Tile tile, int x, int y, Tile[][] tiles, int w, int h) {
-        if (tile instanceof RoadTile) return determineRoadTexture((RoadTile) tile);
-        if (tile instanceof WaterTile) return get("water");
-        if (tile instanceof BridgeTile) return get("bridge_we");
-        if (tile instanceof ForestTile) return get("forest_1_trees");
-        if (tile instanceof CityTile) return pickCityTexture((CityTile) tile, x, y);
+        // Uses the NEW Road logic
+        if (tile instanceof RoadTile)    return determineRoadTexture((RoadTile) tile);
+        if (tile instanceof WaterTile)   return get("water");
+        
+        // Uses the NEW Bridge logic
+        if (tile instanceof BridgeTile)  return pickBridgeTexture((BridgeTile) tile);
+
+        if (tile instanceof ForestTile) {
+            int count = ((ForestTile) tile).getTreeCount();
+            return get("forest_" + count + "_trees");
+        }
+
+        if (tile instanceof CityTile)    return pickCityTexture((CityTile) tile, x, y);
         if (tile instanceof FacilityTile) return pickFacilityTexture((FacilityTile) tile, x, y);
 
         return get("grass");
@@ -172,6 +178,26 @@ public class WorldRenderer {
         return get("dirt");
     }
 
+    // -------------------------------------------------------------------------
+    //  Bridge texture selection
+    // -------------------------------------------------------------------------
+    private Texture pickBridgeTexture(BridgeTile bt) {
+        String typeName = bt.getBridgeType().name().toLowerCase();
+        String direction = bt.isHorizontal() ? "we" : "ns";
+        
+        // Combines them into strings like "bridge_wooden_we"
+        String textureName = "bridge_" + typeName + "_" + direction;
+        Texture tex = get(textureName);
+
+        if (tex == null) {
+            return get("bridge_we"); 
+        }
+        return tex;
+    }
+
+    // -------------------------------------------------------------------------
+    //  Road texture selection (Teammate's new logic)
+    // -------------------------------------------------------------------------
     private Texture determineRoadTexture(RoadTile road) {
         Set<Direction> conns = road.getConnections();
         String textureName = "road_straight_we";
@@ -181,7 +207,6 @@ public class WorldRenderer {
             if (conns.contains(Direction.NORTH) || conns.contains(Direction.SOUTH)) textureName = "road_straight_ns";
             else textureName = "road_straight_we";
         } else if (count == 2) {
-            // FIX: The AAA mathematical mapping for Isometric Corners!
             if (conns.contains(Direction.NORTH) && conns.contains(Direction.SOUTH)) textureName = "road_straight_ns";
             else if (conns.contains(Direction.EAST) && conns.contains(Direction.WEST)) textureName = "road_straight_we";
             else if (conns.contains(Direction.NORTH) && conns.contains(Direction.EAST)) textureName = "road_curve_ne";
