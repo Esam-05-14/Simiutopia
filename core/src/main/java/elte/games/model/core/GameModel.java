@@ -1,67 +1,60 @@
 package elte.games.model.core;
 
+import elte.games.model.core.map.Map;
+import elte.games.model.core.map.MapGenerator;
+import elte.games.model.core.map.ForestGrowthSystem;
+import elte.games.model.core.Transport.Vehicle;
+import elte.games.model.core.Transport.Truck;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// You will need to import these once you create them in their respective packages
-
-import elte.games.model.core.map.ForestGrowthSystem;
-import elte.games.model.core.map.Map;
-import elte.games.model.core.map.MapGenerator;
-// import model.economy.EconomyManager;
-// import model.transport.Vehicle;
-// import model.transport.Route;
-// import model.transport.Stop;
-
 public class GameModel {
     // 1. The Game Board
-     private Map map;
+    private Map map;
 
-    // 2. The Money and History
-//     private EconomyManager economy;
+    // 2. The In-Game Clock
+    private final GameTime time;
 
-    // 3. The In-Game Clock
-    private GameTime time;
-    private ForestGrowthSystem forestSystem;
+    // 3. Environmental Systems
+    private final ForestGrowthSystem forestSystem;
+
     // 4. The Transport Network
-    // private List<Vehicle> vehicles;
-    // private List<Route> routes;
-    // private List<Stop> stops;
+    private final List<Vehicle> vehicles;
+    // private EconomyManager economy;
 
     public GameModel() {
-        // We initialize all the core systems when a new game starts
-        // this.economy = new EconomyManager();
         this.time = new GameTime();
-        MapGenerator generator = new MapGenerator(54321L, "simplex");
-        this.map = generator.generate(80, 60);
-        forestSystem = new ForestGrowthSystem();
-        // this.vehicles = new ArrayList<>();
-        // this.routes = new ArrayList<>();
-        // this.stops = new ArrayList<>();
-    }
+        this.forestSystem = new ForestGrowthSystem();
+        this.vehicles = new ArrayList<>();
 
-    // --- GETTERS (For the View to read data) ---
-    public Map getMap()      { return map; }
-    public GameTime getTime() { return time; }
+        // Generate the Map
+        MapGenerator generator = new MapGenerator(12345L, "simplex");
+        this.map = generator.generate(80, 60);
+
+        // Add a starting test truck (from Mohanned's branch)
+        this.vehicles.add(new Truck(40, 30));
+    }
 
     public void update(float scaledDelta) {
-        // advance time
+        // 1. Advance the game time
         boolean isNewDay = time.advanceTime(scaledDelta);
-        if(isNewDay){
+        
+        // 2. Handle Daily Events (Forest growth, Economy, etc.)
+        if (isNewDay) {
             forestSystem.update(this.map);
-            System.out.println("new day! " + time.getFormattedDate());
-            // update the economy
+            System.out.println("New day! " + time.getFormattedDate());
+            // TODO: economy.update();
         }
-        // move vehicles
+
+        // 3. Move the vehicles continuously every frame
+        for (Vehicle v : vehicles) {
+            v.update(scaledDelta, this.map);
+        }
     }
 
-
-
-    /*
-    public EconomyManager getEconomy() { return economy; }
+    // --- GETTERS ---
+    public Map getMap() { return map; }
+    public GameTime getTime() { return time; }
     public List<Vehicle> getVehicles() { return vehicles; }
-    public List<Route> getRoutes() { return routes; }
-    public List<Stop> getStops() { return stops; }
-    */
 }

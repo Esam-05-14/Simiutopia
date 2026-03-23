@@ -13,27 +13,29 @@ public class GameScreen implements Screen {
     private InputHandler inputHandler;
     private GameLoop gameLoop;
 
-
     public GameScreen(GameModel model) {
         this.model = model;
         this.renderer = new WorldRenderer();
         this.minimap = new MinimapRenderer();
+        
+        // 1. Initialize the GameLoop first
         this.gameLoop = new GameLoop(model);
 
-        this.inputHandler = new InputHandler(renderer.getCamera(), model.getMap());
-        this.hud = new GameHUD(gameLoop, inputHandler);
+        // 2. Initialize the updated InputHandler (requires model and renderer)
+        this.inputHandler = new InputHandler(model, renderer);
 
+        // 3. Initialize the HUD with the loop and input handler
+        this.hud = new GameHUD(gameLoop, inputHandler);
     }
 
     @Override
     public void show() {
-        // Creates a list of input receivers
         InputMultiplexer multiplexer = new InputMultiplexer();
 
-        // Order matters! The UI gets the click first. If the UI doesn't use it,
-        // it passes the click down to the camera handler.
+        // UI gets input priority
         multiplexer.addProcessor(hud.getStage());
-
+        
+        // Escape key for Pause Menu
         multiplexer.addProcessor(new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
@@ -44,6 +46,8 @@ public class GameScreen implements Screen {
                 return false;
             }
         });
+        
+        // Map interactions (Roads, Bridges, Camera) get input last
         multiplexer.addProcessor(inputHandler);
 
         Gdx.input.setInputProcessor(multiplexer);
@@ -51,23 +55,24 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        // 1. Update Game Logic (Time, Vehicles, Economy)
+        // 1. Update Game Logic via GameLoop (handles pause and fast-forward!)
         gameLoop.update(delta);
 
-        String currentTimeText = model
-            .getTime().getFormattedDate();
+        // 2. Update HUD Labels
+        String currentTimeText = model.getTime().getFormattedDate();
         hud.updateDateLabel(currentTimeText);
-        Gdx.gl.glClearColor(0.1f,0.1f,0.15f, 1);
+
+        // 3. Clear Screen
+        Gdx.gl.glClearColor(0.1f, 0.1f, 0.15f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-
-        // 2. Draw the 2.5D Map and Vehicles
+        // 4. Draw the 2.5D Map and Vehicles
         renderer.render(model, delta);
 
-        // 3. Draw the Minimap overlay
-        minimap.renderMinimap(renderer.getBatch());
+        // 5. Draw the Minimap overlay (Using the new signature from your teammate's branch)
+        minimap.render(model, renderer);
 
-        // 4. Draw the UI (Money, Buttons) on top of everything
+        // 6. Draw the UI (Money, Buttons) on top of everything
         hud.render();
     }
 
@@ -77,20 +82,9 @@ public class GameScreen implements Screen {
         hud.resize(width, height);
     }
 
-    @Override
-    public void pause() {
-
-    }
-
-    @Override
-    public void resume() {
-
-    }
-
-    @Override
-    public void hide() {
-
-    }
+    @Override public void pause() {}
+    @Override public void resume() {}
+    @Override public void hide() {}
 
     @Override
     public void dispose() {

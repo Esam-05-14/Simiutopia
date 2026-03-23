@@ -13,7 +13,6 @@ import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
 import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.GameSpeed;
-import org.w3c.dom.Text;
 
 public class GameHUD {
     private Stage stage;
@@ -27,6 +26,7 @@ public class GameHUD {
     private Label dateLabel;
     private Label detailsLabel;
     private Table pauseMenuWindow;
+
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
         this.inputHandler = inputHandler;
@@ -39,7 +39,9 @@ public class GameHUD {
         // TODO: Initialize fonts, money labels, and build menus
     }
 
-
+    public void setInputHandler(InputHandler inputHandler) {
+        this.inputHandler = inputHandler;
+    }
 
     private void buildHUD() {
         // 1. The Root Table fills the whole screen
@@ -113,23 +115,25 @@ public class GameHUD {
                 BridgeType selectedType = bridgeTypeSelect.getSelected();
                 System.out.println("Bridge Mode Activated! Type: " + selectedType.name());
 
-                inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
-                // TODO: Tell the InputHandler to enter BRIDGE_MODE here!
+                if (inputHandler != null) {
+                    inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
+                }
             }
         });
         bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
         bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
 
-        TextButton buildRoudBtn = new TextButton("Build Road", skin);
-        buildRoudBtn.addListener(new ClickListener(){
+        TextButton buildRoadBtn = new TextButton("Build Road", skin);
+        buildRoadBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Build road activated");
+                // Trigger the AAA Shadow Preview logic!
+                if (inputHandler != null) {
+                    inputHandler.toggleBuildMode();
+                }
             }
         });
-        bottomToolbar.add(buildRoudBtn).padRight(10).width(100).height(40);
-
+        bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
 
         TextButton assignStopBtn = new TextButton("Assign Stop", skin);
         assignStopBtn.addListener(new ClickListener(){
@@ -161,8 +165,6 @@ public class GameHUD {
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
-
-
 
         // 3c. Money (Bottom Right)
         moneyLabel = new Label("$ 500,000", skin);
@@ -226,7 +228,7 @@ public class GameHUD {
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                game.setScreen(new MainMenuScreen());
+                // game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {
@@ -265,12 +267,10 @@ public class GameHUD {
     }
 
     public void resize(int width, int height) {
-
         stage.getViewport().update(width, height, true);
     }
 
     public void dispose() {
-
         stage.dispose();
         skin.dispose();
     }
@@ -278,6 +278,4 @@ public class GameHUD {
     public InputProcessor getStage() {
         return stage;
     }
-
-
 }
