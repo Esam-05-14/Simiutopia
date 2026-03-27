@@ -1,0 +1,34 @@
+# 1. Use an official Java Docker image (Update to 11 if you are using older Java)
+image: eclipse-temurin:17-jdk
+
+# 2. Cache the Gradle downloads so your pipeline runs fast!
+cache:
+  paths:
+    - .gradle/wrapper
+    - .gradle/caches
+
+# 3. Define the stages of your pipeline
+stages:
+  - build
+  - test
+
+# 4. Make sure Gradle has permission to run before any job
+before_script:
+  - chmod +x gradlew
+
+# 5. The Build Stage: Compiles the game to make sure there are no syntax errors
+build_game:
+  stage: build
+  script:
+    - ./gradlew classes
+
+# 6. The Test Stage: Runs your friends' unit tests!
+run_tests:
+  stage: test
+  script:
+    - ./gradlew test
+  # This saves the test results so you can see a nice report in the GitLab UI
+  artifacts:
+    when: always
+    reports:
+      junit: core/build/test-results/test/**/TEST-*.xml
