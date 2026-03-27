@@ -150,6 +150,28 @@ public class Map {
             ((RoadTile) getTile(x - 1, y)).getConnections().add(Direction.EAST);
         }
     }
+    public void updateAllRoadConnections() {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Tile t = tiles[y][x];
+                if (t instanceof RoadTile) {
+                    RoadTile road = (RoadTile) t;
+                    road.getConnections().clear(); // Reset
+
+                    // Check all 4 directions and add them to the Set!
+                    if (isRoad(x, y + 1)) road.getConnections().add(elte.games.model.core.enums.Direction.NORTH);
+                    if (isRoad(x, y - 1)) road.getConnections().add(elte.games.model.core.enums.Direction.SOUTH);
+                    if (isRoad(x + 1, y)) road.getConnections().add(elte.games.model.core.enums.Direction.EAST);
+                    if (isRoad(x - 1, y)) road.getConnections().add(elte.games.model.core.enums.Direction.WEST);
+                }
+            }
+        }
+    }
+
+    private boolean isRoad(int x, int y) {
+        if (!isInBounds(x, y)) return false;
+        return tiles[y][x] instanceof RoadTile;
+    }
     public boolean canBuildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
         System.out.println("--- Attempting to build bridge ---");
         System.out.println("Start: (" + startX + ", " + startY + ") -> End: (" + endX + ", " + endY + ")");

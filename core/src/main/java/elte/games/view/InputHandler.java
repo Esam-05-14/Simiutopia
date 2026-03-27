@@ -49,7 +49,6 @@ public class InputHandler extends InputAdapter {
     //  MODE TOGGLES (Called by UI Buttons)
     // -------------------------------------------------------------------------
 
-    // For the Road UI Button
     public void toggleBuildMode() {
         if (currentMode == InputMode.BUILD_ROAD) {
             currentMode = InputMode.CAMERA_DRAG;
@@ -58,12 +57,11 @@ public class InputHandler extends InputAdapter {
         } else {
             currentMode = InputMode.BUILD_ROAD;
             roadStartTile = null;
-            startGridX = -1; // clear bridge data just in case
+            startGridX = -1;
         }
         System.out.println("Mode switched to: " + currentMode);
     }
 
-    // For the Bridge UI Button
     public void setMode(InputMode mode, BridgeType bridgeType) {
         this.currentMode = mode;
         this.selectedBridgeType = bridgeType;
@@ -74,7 +72,7 @@ public class InputHandler extends InputAdapter {
     }
 
     // -------------------------------------------------------------------------
-    //  ISOMETRIC MATH (Now used by both Roads and Bridges!)
+    //  ISOMETRIC MATH
     // -------------------------------------------------------------------------
     private Vector2 screenToGrid(int screenX, int screenY) {
         unprojected.set(screenX, screenY, 0);
@@ -105,14 +103,12 @@ public class InputHandler extends InputAdapter {
     public boolean touchDown(int screenX, int screenY, int pointer, int button) {
         if (handleMinimapClick(screenX, screenY)) return true;
 
-        // Record generic click data for camera dragging
-        touchDownX = screenX; 
+        touchDownX = screenX;
         touchDownY = screenY;
-        lastMouseX = screenX; 
+        lastMouseX = screenX;
         lastMouseY = screenY;
         isDraggingCamera = false;
 
-        // If Bridge mode, record the start tile!
         if (currentMode == InputMode.BUILD_BRIDGE && button == Input.Buttons.LEFT) {
             Vector2 gridPos = screenToGrid(screenX, screenY);
             startGridX = (int) gridPos.x;
@@ -127,11 +123,15 @@ public class InputHandler extends InputAdapter {
         float deltaX = Math.abs(screenX - touchDownX);
         float deltaY = Math.abs(screenY - touchDownY);
 
-        // If we drag far enough, lock into Camera Dragging mode so we don't accidentally build
         if (deltaX > 5 || deltaY > 5) {
             isDraggingCamera = true;
-            
-            if (Gdx.input.isButtonPressed(Input.Buttons.LEFT) || Gdx.input.isButtonPressed(Input.Buttons.MIDDLE)) {
+
+            // FIX: Only pan the camera with Left Click if we are in CAMERA_DRAG mode.
+            // (We still allow Middle Click to pan the camera at any time!)
+            boolean canPan = (currentMode == InputMode.CAMERA_DRAG && Gdx.input.isButtonPressed(Input.Buttons.LEFT))
+                || Gdx.input.isButtonPressed(Input.Buttons.MIDDLE);
+
+            if (canPan) {
                 float panX = (screenX - lastMouseX) * renderer.getCamera().zoom;
                 float panY = (screenY - lastMouseY) * renderer.getCamera().zoom;
                 renderer.getCamera().translate(-panX, panY);
@@ -139,31 +139,29 @@ public class InputHandler extends InputAdapter {
             }
         }
 
-        // Keep the road shadow updating even if the camera moves
         if (currentMode == InputMode.BUILD_ROAD && roadStartTile != null) {
             updatePreviewPath(screenX, screenY);
         }
 
-        lastMouseX = screenX; 
+        lastMouseX = screenX;
         lastMouseY = screenY;
         return true;
     }
 
     @Override
     public boolean touchUp(int screenX, int screenY, int pointer, int button) {
-        // 1. If we were panning the camera, stop panning and don't build anything.
-        if (isDraggingCamera) { 
-            isDraggingCamera = false; 
-            return true; 
+        // FIX: Don't let the camera drag abort the bridge building!
+        if (isDraggingCamera && currentMode == InputMode.CAMERA_DRAG) {
+            isDraggingCamera = false;
+            return true;
         }
+        isDraggingCamera = false; // Reset it for the other modes
 
-        // 2. Ignore if we clicked the minimap
         if (handleMinimapClick(screenX, screenY)) return true;
 
-        // 3. Handle specific build modes
         if (currentMode == InputMode.BUILD_ROAD || button == Input.Buttons.RIGHT) {
             handleRoadAction(screenX, screenY, button);
-        } 
+        }
         else if (currentMode == InputMode.BUILD_BRIDGE && startGridX != -1) {
             handleBridgeAction(screenX, screenY);
         }
@@ -180,30 +178,28 @@ public class InputHandler extends InputAdapter {
         int endGridX = (int) endPos.x;
         int endGridY = (int) endPos.y;
 
-        // Auto-Snap Math
         int deltaX = Math.abs(startGridX - endGridX);
         int deltaY = Math.abs(startGridY - endGridY);
 
-        if (deltaX > deltaY) endGridY = startGridY; 
+        if (deltaX > deltaY) endGridY = startGridY;
         else                 endGridX = startGridX;
 
         model.getMap().buildBridge(startGridX, startGridY, endGridX, endGridY, selectedBridgeType);
 
-        // Reset
         startGridX = -1;
         startGridY = -1;
-        currentMode = InputMode.CAMERA_DRAG; 
+        currentMode = InputMode.CAMERA_DRAG;
     }
 
     private void handleRoadAction(int screenX, int screenY, int button) {
         if (model == null || model.getMap() == null) return;
-        
+
         Vector2 gridPos = screenToGrid(screenX, screenY);
-        int x = (int) gridPos.x; 
+        int x = (int) gridPos.x;
         int y = (int) gridPos.y;
 
         if (button == Input.Buttons.LEFT) {
-            if (currentMode != InputMode.BUILD_ROAD) return; 
+            if (currentMode != InputMode.BUILD_ROAD) return;
 
             if (roadStartTile == null) {
                 roadStartTile = new Vector2(x, y);
@@ -218,13 +214,15 @@ public class InputHandler extends InputAdapter {
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
                 System.out.println("Blueprint built successfully!");
+                model.getMap().updateAllRoadConnections();
             }
         } else if (button == Input.Buttons.RIGHT) {
             if (currentMode == InputMode.BUILD_ROAD && roadStartTile != null) {
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
             } else {
-                model.getMap().removeRoadByCoordinates(x, y); 
+                model.getMap().removeRoadByCoordinates(x, y);
+                model.getMap().updateAllRoadConnections();
             }
         }
     }
@@ -263,8 +261,7 @@ public class InputHandler extends InputAdapter {
         if (screenX >= 20 && screenX <= 20 + mmWidth && invertedY >= 20 && invertedY <= 20 + mmHeight) {
             float clickedGridX = (screenX - 20f) / 2f;
             float clickedGridY = model.getMap().getHeight() - 1 - ((invertedY - 20f) / 2f);
-            
-            // Uses the renderer's gridToIso to move the camera
+
             Vector2 worldPos = renderer.gridToIso(clickedGridX, clickedGridY);
             renderer.getCamera().position.set(worldPos.x, worldPos.y, 0);
             renderer.getCamera().update();
@@ -273,7 +270,7 @@ public class InputHandler extends InputAdapter {
         return false;
     }
 
-    @Override 
+    @Override
     public boolean scrolled(float amountX, float amountY) {
         renderer.getCamera().zoom += amountY * 0.1f;
         if (renderer.getCamera().zoom < 0.2f) renderer.getCamera().zoom = 0.2f;

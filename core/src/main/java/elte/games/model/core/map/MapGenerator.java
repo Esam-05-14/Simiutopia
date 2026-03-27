@@ -140,6 +140,7 @@ public class MapGenerator {
         map.setFacilities(facilities);
         map.setStops(new ArrayList<>());
         map.setRoads(new ArrayList<>());
+        map.updateAllRoadConnections();
         return map;
     }
 
