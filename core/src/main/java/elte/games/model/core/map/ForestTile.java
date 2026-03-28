@@ -3,6 +3,7 @@ package elte.games.model.core.map;
 public class ForestTile extends Tile {
     private int treeCount = 1;
     private boolean isCleared;
+    private int daysWaiting = 0;
 
     public ForestTile(int gridX, int gridY) {
         super(gridX, gridY, elte.games.model.core.enums.TileType.FOREST);
@@ -24,4 +25,9 @@ public class ForestTile extends Tile {
     public void setTreeCount(int treeCount) { this.treeCount = treeCount; }
     public boolean isCleared() { return isCleared; }
     public void setCleared(boolean isCleared) { this.isCleared = isCleared; }
+
+    public void addTree() { if (treeCount < 4) treeCount++; }
+    public int getDaysWaiting() { return daysWaiting; }
+    public void incrementDays() { daysWaiting++; }
+    public void resetDays() { daysWaiting = 0; }
 }

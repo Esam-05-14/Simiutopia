@@ -7,32 +7,41 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import org.w3c.dom.Text;
+import elte.games.model.core.GameLoop;
+import elte.games.model.core.GameTime;
+import elte.games.model.core.enums.BridgeType;
+import elte.games.model.core.enums.GameSpeed;
 
 public class GameHUD {
     private Stage stage;
     private Skin skin;
+
+    private GameLoop gameLoop;
+    private InputHandler inputHandler;
 
     // UI Elements we need to update later
     private Label moneyLabel;
     private Label dateLabel;
     private Label detailsLabel;
     private Table pauseMenuWindow;
-    public GameHUD() {
+
+    public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
+        this.gameLoop = gameLoop;
+        this.inputHandler = inputHandler;
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
         buildHUD();
         buildPauseMenu();
+
         // TODO: Initialize fonts, money labels, and build menus
     }
 
-
+    public void setInputHandler(InputHandler inputHandler) {
+        this.inputHandler = inputHandler;
+    }
 
     private void buildHUD() {
         // 1. The Root Table fills the whole screen
@@ -50,24 +59,81 @@ public class GameHUD {
         bottomToolbar.setBackground("default-pane");
 
         // 3a. Time Controls (Bottom Left)
-        dateLabel = new Label("3 March 2023", skin);
+        dateLabel = new Label("2020 05 30", skin);
         bottomToolbar.add(dateLabel).padRight(15);
-        bottomToolbar.add(new TextButton("||", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("1x", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("2x", skin)).padRight(5);
-        bottomToolbar.add(new TextButton("3x", skin)).padRight(20);
+        TextButton pauseBtn = new TextButton("||", skin);
+        TextButton speed1xBtn = new TextButton("1x", skin);
+        TextButton speed2xBtn = new TextButton("2x", skin);
+        TextButton speed4xBtn = new TextButton("4x", skin);
 
-        // 3b. Action Buttons (Bottom Center)
-        TextButton buildRoudBtn = new TextButton("Build Road", skin);
-        buildRoudBtn.addListener(new ClickListener(){
+        pauseBtn.addListener(new ClickListener() {
             @Override
-            public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Build road activated");
+            public void clicked(InputEvent event, float x, float y) {
+                gameLoop.togglePause();
             }
         });
-        bottomToolbar.add(buildRoudBtn).padRight(10).width(100).height(40);
 
+        speed1xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause(); // Unpause if it was paused
+                gameLoop.setSpeed(GameSpeed.NORMAL);
+            }
+        });
+
+        speed2xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause();
+                gameLoop.setSpeed(GameSpeed.FAST);
+            }
+        });
+
+        speed4xBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (!gameLoop.isRunning()) gameLoop.togglePause();
+                gameLoop.setSpeed(GameSpeed.VERY_FAST);
+            }
+        });
+
+        // Add them to the toolbar
+        bottomToolbar.add(pauseBtn).padRight(5);
+        bottomToolbar.add(speed1xBtn).padRight(5);
+        bottomToolbar.add(speed2xBtn).padRight(5);
+        bottomToolbar.add(speed4xBtn).padRight(20);
+
+        // 3b. Action Buttons (Bottom Center)
+        SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
+        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.SUSPENSION);
+
+        TextButton buildBridgeBtn = new TextButton("Build Bridge", skin);
+
+        buildBridgeBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                BridgeType selectedType = bridgeTypeSelect.getSelected();
+                System.out.println("Bridge Mode Activated! Type: " + selectedType.name());
+
+                if (inputHandler != null) {
+                    inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
+                }
+            }
+        });
+        bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
+        bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
+
+        TextButton buildRoadBtn = new TextButton("Build Road", skin);
+        buildRoadBtn.addListener(new ClickListener(){
+            @Override
+            public void clicked(InputEvent event, float x, float y){
+                // Trigger the AAA Shadow Preview logic!
+                if (inputHandler != null) {
+                    inputHandler.toggleBuildMode();
+                }
+            }
+        });
+        bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
 
         TextButton assignStopBtn = new TextButton("Assign Stop", skin);
         assignStopBtn.addListener(new ClickListener(){
@@ -99,8 +165,6 @@ public class GameHUD {
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
-
-
 
         // 3c. Money (Bottom Right)
         moneyLabel = new Label("$ 500,000", skin);
@@ -164,7 +228,7 @@ public class GameHUD {
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                game.setScreen(new MainMenuScreen());
+                // game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {
@@ -183,6 +247,12 @@ public class GameHUD {
         pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
     }
 
+    public void updateDateLabel(String currentFormattedDate) {
+        if (dateLabel != null) {
+            dateLabel.setText(currentFormattedDate);
+        }
+    }
+
     public void render() {
         stage.act(Gdx.graphics.getDeltaTime());
         stage.draw();
@@ -197,12 +267,10 @@ public class GameHUD {
     }
 
     public void resize(int width, int height) {
-
         stage.getViewport().update(width, height, true);
     }
 
     public void dispose() {
-
         stage.dispose();
         skin.dispose();
     }
