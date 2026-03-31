@@ -25,6 +25,7 @@ public class WorldRenderer {
     private Viewport viewport;
     private Map<String, Texture> textures;
 
+    // Custom dimensions you set!
     private final float TILE_WIDTH  = 132f;
     private final float TILE_HEIGHT = 66f;
 
@@ -36,31 +37,41 @@ public class WorldRenderer {
         loadTextures();
     }
 
-    // -------------------------------------------------------------------------
-    //  Texture loading — reads every PNG dynamically from the folders
-    // -------------------------------------------------------------------------
+    // --- BULLETPROOF TEXTURE LOADER ---
     private void loadTextures() {
-        loadFolder("landscapes");
-        loadFolder("buildings");
-        loadFolder("vehicles"); // Added the vehicles folder so trucks work!
+        String[] landscapes = {
+            "grass", "water", "dirt", "sand", "bridge_we", "bridge_ns", // Bridge_ns is here!
+            "forest_1_trees", "forest_2_trees", "forest_3_trees", "forest_4_trees",
+            "road_straight_ns", "road_straight_we",
+            "road_curve_ne", "road_curve_nw", "road_curve_se", "road_curve_sw",
+            "road_t_nwe", "road_t_sen", "road_t_swe", "road_t_swn", "road_4way",
+            "coast_water_e", "coast_water_n", "coast_water_s", "coast_water_w",
+            "river_ns", "river_sn"
+        };
+        for (String name : landscapes) {
+            FileHandle fh = Gdx.files.internal("landscapes/" + name + ".png");
+            if (fh.exists()) textures.put(name, new Texture(fh));
+        }
+
+        String[] buildings = {
+            "building1", "building2", "building3", "building4",
+            "paper_factory", "steel_factory", "wood_factory"
+        };
+        for (String name : buildings) {
+            FileHandle fh = Gdx.files.internal("buildings/" + name + ".png");
+            if (fh.exists()) textures.put(name, new Texture(fh));
+        }
+
+        String[] vehicles = {
+            "truckRed1_e", "truckRed1_n", "truckRed1_s", "truckRed1_w",
+            "truckRed1_ne", "truckRed1_nw", "truckRed1_se", "truckRed1_sw"
+        };
+        for (String name : vehicles) {
+            FileHandle fh = Gdx.files.internal("vehicles/" + name + ".png");
+            if (fh.exists()) textures.put(name, new Texture(fh));
+        }
     }
 
-    private void loadFolder(String folderName) {
-        FileHandle dir = Gdx.files.internal(folderName);
-        if (!dir.exists() || !dir.isDirectory()) {
-            System.err.println("WARNING: assets/" + folderName + " not found!");
-            return;
-        }
-        for (FileHandle file : dir.list()) {
-            if (file.extension().equalsIgnoreCase("png")) {
-                textures.put(file.nameWithoutExtension(), new Texture(file));
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    //  Main render
-    // -------------------------------------------------------------------------
     public void render(GameModel model, float delta) {
         camera.update();
         batch.setProjectionMatrix(camera.combined);
@@ -72,46 +83,73 @@ public class WorldRenderer {
             int      mapWidth  = gameMap.getWidth();
             int      mapHeight = gameMap.getHeight();
 
-            // 1. Draw the Base Tiles
+            // 1. Draw the Base Map Tiles
             for (int y = mapHeight - 1; y >= 0; y--) {
                 for (int x = mapWidth - 1; x >= 0; x--) {
                     Tile tile = tiles[y][x];
                     if (tile == null) continue;
 
                     Texture tex = pickTexture(tile, x, y, tiles, mapWidth, mapHeight);
-                    if (tex == null) continue;
-
-                    Vector2 pos = gridToIso(x, y);
-                    batch.draw(tex, pos.x, pos.y);
+                    if (tex != null) {
+                        Vector2 pos = gridToIso(x, y);
+                        batch.draw(tex, pos.x, pos.y);
+                    }
                 }
             }
 
-            // 2. Draw the Road Build Preview Shadow
+            // 2. AAA BLUEPRINT SHADOW PREVIEW (With Smart Bridge Detection!)
             java.util.List<Vector2> preview = gameMap.getPreviewPath();
             if (preview != null && !preview.isEmpty()) {
                 batch.setColor(1f, 1f, 1f, 0.5f); // 50% opacity
-                Texture shadowTex = get("road_straight_we");
 
-                for (Vector2 p : preview) {
-                    Vector2 screenPos = gridToIso(p.x, p.y);
-                    batch.draw(shadowTex, screenPos.x, screenPos.y);
+                for (int i = 0; i < preview.size(); i++) {
+                    Vector2 p = preview.get(i);
+                    Tile underlying = gameMap.getTile((int)p.x, (int)p.y);
+
+                    String texName;
+                    boolean isNS = false;
+
+                    // Smart preview orientation math (checks neighbors in the shadow)
+                    if (i > 0 && preview.get(i - 1).x == p.x) isNS = true;
+                    if (i < preview.size() - 1 && preview.get(i + 1).x == p.x) isNS = true;
+
+                    // If the shadow goes over water, show a bridge shadow!
+                    if (underlying instanceof WaterTile) {
+                        texName = isNS ? "bridge_ns" : "bridge_we";
+                    } else {
+                        texName = isNS ? "road_straight_ns" : "road_straight_we";
+                    }
+
+                    Texture shadowTex = get(texName);
+                    if (shadowTex != null) {
+                        Vector2 screenPos = gridToIso(p.x, p.y);
+                        batch.draw(shadowTex, screenPos.x, screenPos.y);
+                    }
                 }
-                batch.setColor(1f, 1f, 1f, 1f); // Reset color
+                batch.setColor(1f, 1f, 1f, 1f); // Reset color for everything else
             }
         }
 
-        // 3. Draw the Vehicles (Trucks)
+        // 3. Draw the Vehicles
+// 3. Draw the Vehicles
         if (model.getVehicles() != null) {
             for (elte.games.model.core.Transport.Vehicle v : model.getVehicles()) {
                 float drawX = v.currentX + (v.targetX - v.currentX) * v.progress;
                 float drawY = v.currentY + (v.targetY - v.currentY) * v.progress;
 
-                Vector2 truckPos = gridToIso(drawX, drawY);
+                Vector2 basePos = gridToIso(drawX, drawY);
                 String texName = getVehicleTextureName(v);
                 Texture truckTex = get(texName);
 
                 if (truckTex != null) {
-                    batch.draw(truckTex, truckPos.x, truckPos.y + (TILE_HEIGHT / 4f));
+                    // --- AAA PERFECT ISOMETRIC CENTERING MATH ---
+                    // Centers the truck precisely in the middle of the road tile
+                    float centerX = basePos.x + (TILE_WIDTH / 2f) - (truckTex.getWidth() / 2f);
+
+                    // Lifts the truck slightly so it drives ON the asphalt, not under it
+                    float centerY = basePos.y + (TILE_HEIGHT / 2f) - (truckTex.getHeight() / 4f) + 8f;
+
+                    batch.draw(truckTex, centerX, centerY);
                 }
             }
         }
@@ -119,25 +157,23 @@ public class WorldRenderer {
         batch.end();
     }
 
-    // -------------------------------------------------------------------------
-    //  Texture selection
-    // -------------------------------------------------------------------------
     private Texture pickTexture(Tile tile, int x, int y, Tile[][] tiles, int w, int h) {
-
-        // Advanced logic routing
-        if (tile instanceof RoadTile)    return determineRoadTexture((RoadTile) tile);
-        if (tile instanceof BridgeTile)  return pickBridgeTexture((BridgeTile) tile);
-        if (tile instanceof CityTile)    return pickCityTexture((CityTile) tile, x, y);
+        if (tile instanceof BridgeTile) return determineBridgeTexture((BridgeTile) tile);
+        if (tile instanceof RoadTile) return determineRoadTexture((RoadTile) tile);
+        if (tile instanceof WaterTile) return get("water");
+        if (tile instanceof ForestTile) return get("forest_1_trees");
+        if (tile instanceof CityTile) return pickCityTexture((CityTile) tile, x, y);
         if (tile instanceof FacilityTile) return pickFacilityTexture((FacilityTile) tile, x, y);
 
-        // Simple lookups
-        if (tile instanceof WaterTile)   return get("water");
-        if (tile instanceof ForestTile) {
-            int count = ((ForestTile) tile).getTreeCount();
-            return get("forest_" + count + "_trees");
-        }
+        return get("grass");
+    }
 
-        return get("grass"); // Default
+    private Texture determineBridgeTexture(BridgeTile bridge) {
+        Set<Direction> conns = bridge.getConnections();
+        if (conns.contains(Direction.NORTH) || conns.contains(Direction.SOUTH)) {
+            return get("bridge_ns");
+        }
+        return get("bridge_we");
     }
 
     private Texture pickCityTexture(CityTile ct, int x, int y) {
@@ -172,18 +208,6 @@ public class WorldRenderer {
         return get("dirt");
     }
 
-    private Texture pickBridgeTexture(BridgeTile bt) {
-        String typeName = bt.getBridgeType().name().toLowerCase();
-        String direction = bt.isHorizontal() ? "we" : "ns";
-        String textureName = "bridge_" + typeName + "_" + direction;
-
-        Texture tex = get(textureName);
-        if (tex == null) {
-            return get("bridge_we");
-        }
-        return tex;
-    }
-
     private Texture determineRoadTexture(RoadTile road) {
         Set<Direction> conns = road.getConnections();
         String textureName = "road_straight_we";
@@ -195,14 +219,10 @@ public class WorldRenderer {
         } else if (count == 2) {
             if (conns.contains(Direction.NORTH) && conns.contains(Direction.SOUTH)) textureName = "road_straight_ns";
             else if (conns.contains(Direction.EAST) && conns.contains(Direction.WEST)) textureName = "road_straight_we";
-
-                // --- THE FIX: Rotated the curve names to match the Isometric Grid ---
-            else if (conns.contains(Direction.EAST) && conns.contains(Direction.NORTH)) textureName = "road_curve_nw"; // Top Corner
-            else if (conns.contains(Direction.NORTH) && conns.contains(Direction.WEST)) textureName = "road_curve_sw"; // Left Corner
-            else if (conns.contains(Direction.WEST) && conns.contains(Direction.SOUTH)) textureName = "road_curve_se"; // Bottom Corner
-            else if (conns.contains(Direction.SOUTH) && conns.contains(Direction.EAST)) textureName = "road_curve_ne"; // Right Corner
-            // --------------------------------------------------------------------
-
+            else if (conns.contains(Direction.EAST) && conns.contains(Direction.NORTH)) textureName = "road_curve_nw";
+            else if (conns.contains(Direction.NORTH) && conns.contains(Direction.WEST)) textureName = "road_curve_sw";
+            else if (conns.contains(Direction.WEST) && conns.contains(Direction.SOUTH)) textureName = "road_curve_se";
+            else if (conns.contains(Direction.SOUTH) && conns.contains(Direction.EAST)) textureName = "road_curve_ne";
         } else if (count == 3) {
             if (!conns.contains(Direction.SOUTH)) textureName = "road_t_nwe";
             if (!conns.contains(Direction.WEST))  textureName = "road_t_sen";
@@ -228,9 +248,6 @@ public class WorldRenderer {
         return textures.getOrDefault(key, null);
     }
 
-    // -------------------------------------------------------------------------
-    //  Coordinate conversion & Viewport
-    // -------------------------------------------------------------------------
     public Vector2 gridToIso(float gridX, float gridY) {
         float screenX = (gridX - gridY) * (TILE_WIDTH  / 2f);
         float screenY = (gridX + gridY) * (TILE_HEIGHT / 2f);

@@ -81,47 +81,65 @@ public class Map {
         addRoadByCoordinates(t.getGridX(), t.getGridY());
     }
 
-    // New method for InputHandler to use grid coordinates directly
     public void addRoadByCoordinates(int x, int y) {
         if (!isInBounds(x, y)) return;
-
         Tile currentTile = getTile(x, y);
 
-        if (currentTile == null) return;
-        if (currentTile instanceof RoadTile) return;
-        if (!currentTile.isBuildable()) return;
+        if (currentTile instanceof CityTile || currentTile instanceof FacilityTile) return;
 
-        RoadTile newRoad = new RoadTile(x, y, 50.0f);
+        if (currentTile instanceof RoadTile) return;
+
+        RoadTile newRoad;
+        if (currentTile instanceof WaterTile) {
+            newRoad = new BridgeTile(x, y); // Span the water!
+        } else {
+            newRoad = new RoadTile(x, y);   // Pave the grass!
+        }
+
         tiles[y][x] = newRoad;
 
-        // Update the visual connections for rendering
-        updateRoadConnections(x, y);
+        if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.SOUTH);
+            ((RoadTile) getTile(x, y - 1)).getConnections().add(Direction.NORTH);
+        }
+        if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.NORTH);
+            ((RoadTile) getTile(x, y + 1)).getConnections().add(Direction.SOUTH);
+        }
+        if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.WEST);
+            ((RoadTile) getTile(x + 1, y)).getConnections().add(Direction.EAST);
+        }
+        if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.EAST);
+            ((RoadTile) getTile(x - 1, y)).getConnections().add(Direction.WEST);
+        }
     }
 
     public void removeRoadByCoordinates(int x, int y) {
         if (!isInBounds(x, y)) return;
-
         Tile currentTile = getTile(x, y);
 
-        // Only proceed if the tile we clicked is actually a road
         if (currentTile instanceof RoadTile) {
 
-            // 1. Break the graph connections with the neighbors!
             if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
-                ((RoadTile) getTile(x, y - 1)).getConnections().remove(Direction.SOUTH);
+                ((RoadTile) getTile(x, y - 1)).getConnections().remove(Direction.NORTH);
             }
             if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
-                ((RoadTile) getTile(x, y + 1)).getConnections().remove(Direction.NORTH);
+                ((RoadTile) getTile(x, y + 1)).getConnections().remove(Direction.SOUTH);
             }
             if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
-                ((RoadTile) getTile(x + 1, y)).getConnections().remove(Direction.WEST);
+                ((RoadTile) getTile(x + 1, y)).getConnections().remove(Direction.EAST);
             }
             if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
-                ((RoadTile) getTile(x - 1, y)).getConnections().remove(Direction.EAST);
+                ((RoadTile) getTile(x - 1, y)).getConnections().remove(Direction.WEST);
             }
 
-            // 2. Remove the road and replace it with a fresh GrassTile
-            tiles[y][x] = new GrassTile(x, y);
+            if (currentTile instanceof BridgeTile) {
+                tiles[y][x] = new WaterTile(x, y, false);
+            } else {
+                tiles[y][x] = new GrassTile(x, y); // Restores the grass
+            }
         }
     }
 

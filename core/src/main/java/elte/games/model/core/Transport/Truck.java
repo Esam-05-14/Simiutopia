@@ -7,13 +7,12 @@ public class Truck extends Vehicle {
     private int currentCargoAmt;
     private TruckType type;
 
-    public Truck(float startX, float startY) {
-        this.currentX = startX;
-        this.currentY = startY;
-        // FIX: Stay completely still when spawning! Do not drive into trees!
-        this.targetX = startX;
-        this.targetY = startY;
-        this.progress = 0f;
+    // --- FIX: Use 'int' for the grid, and call super()! ---
+    public Truck(int startX, int startY) {
+        super(startX, startY); // The Vehicle class handles all the starting math now!
+
+        // We can set some safe defaults here
+        this.currentCargoAmt = 0;
     }
 
     @Override

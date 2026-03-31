@@ -160,8 +160,9 @@ public class GameHUD {
         buyVehicleBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Buy Vehicle activated");
+                if (inputHandler != null) {
+                    inputHandler.setMode(InputHandler.InputMode.SPAWN_VEHICLE, null);
+                }
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);

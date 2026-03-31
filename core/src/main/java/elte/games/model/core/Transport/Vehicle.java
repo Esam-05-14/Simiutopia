@@ -1,6 +1,6 @@
 package elte.games.model.core.Transport;
 
-import elte.games.model.core.enums.CargoType;
+import elte.games.model.core.enums.CargoType; // <-- Added this!
 import elte.games.model.core.enums.Direction;
 import elte.games.model.core.enums.VehicleState;
 import elte.games.model.core.map.Map;
@@ -9,78 +9,101 @@ import elte.games.model.core.map.Tile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 public abstract class Vehicle {
-    protected int id;
-    public float speed = 1.5f;
-    protected float price;
-    protected int capacity;
-    protected float maintenanceCost;
-
-    public float currentX, currentY;
-    public float targetX, targetY;
+    public int currentX;
+    public int currentY;
+    public int targetX;
+    public int targetY;
     public float progress;
+    public float speed = 2.5f; // AAA Speed Calibration
 
-    protected Route currentRoute;
-    protected int routeIndex;
+    protected Direction currentHeading;
     protected VehicleState state;
-    protected int health;
-    protected float age;
+    private final Random random = new Random();
 
-    // FIX: Keep track of where the truck is looking!
-    private Direction currentHeading = Direction.EAST;
+    public Vehicle(int startX, int startY) {
+        this.currentX = startX;
+        this.currentY = startY;
+        this.targetX = startX;
+        this.targetY = startY;
+        this.progress = 0f;
+        this.currentHeading = Direction.SOUTH;
+        this.state = VehicleState.IDLE;
+    }
 
-    public Direction getCurrentHeading() { return currentHeading; }
-
+    // --- FIX: Restored your teammate's method so Bus, Truck, and Van can override it! ---
     public abstract boolean canCarry(CargoType type);
 
     public void update(float delta, Map map) {
+        if (map == null) return;
+
+        // 1. If we are perfectly centered on a tile, figure out where to go next!
+        if (currentX == targetX && currentY == targetY) {
+            pickNextDestination(map);
+        }
+
+        // 2. If we have a destination, drive towards it smoothly!
         if (currentX != targetX || currentY != targetY) {
             progress += speed * delta;
 
+            // We reached the next tile!
             if (progress >= 1.0f) {
                 currentX = targetX;
                 currentY = targetY;
                 progress = 0f;
-                pickNextTile(map);
+                // Instantly pick the next tile so movement doesn't stutter!
+                pickNextDestination(map);
             }
-        } else {
-            pickNextTile(map); // If parked, look for a road
         }
     }
 
-    private void pickNextTile(Map map) {
-        Tile currentTile = map.getTile(Math.round(currentX), Math.round(currentY));
+    private void pickNextDestination(Map map) {
+        Tile currentTile = map.getTile(currentX, currentY);
 
-        if (currentTile instanceof RoadTile) {
-            RoadTile road = (RoadTile) currentTile;
-            Set<Direction> connections = road.getConnections();
+        // AAA SAFETY: If the player bulldozed the road under the truck, stop moving!
+        if (!(currentTile instanceof RoadTile)) return;
 
-            if (connections.isEmpty()) return;
+        RoadTile road = (RoadTile) currentTile;
+        Set<Direction> connections = road.getConnections();
 
-            List<Direction> available = new ArrayList<>(connections);
+        if (connections.isEmpty()) return; // Dead end!
 
-            if (currentHeading != null && available.size() > 1) {
-                Direction backwards = getOpposite(currentHeading);
-                available.remove(backwards);
+        // --- AAA SMART ROUTING LOGIC ---
+        Direction cameFrom = getOppositeDirection(currentHeading);
+        List<Direction> possibleTurns = new ArrayList<>();
+
+        for (Direction dir : connections) {
+            // Only allow a U-Turn if it's literally a dead-end street
+            if (dir != cameFrom || connections.size() == 1) {
+                possibleTurns.add(dir);
             }
+        }
 
-            Direction nextDir = available.get(0);
-            currentHeading = nextDir;
+        // Pick a random valid turn at the intersection!
+        if (!possibleTurns.isEmpty()) {
+            Direction nextTurn = possibleTurns.get(random.nextInt(possibleTurns.size()));
+            currentHeading = nextTurn;
 
-            if (nextDir == Direction.NORTH) targetY -= 1;
-            else if (nextDir == Direction.SOUTH) targetY += 1;
-            else if (nextDir == Direction.EAST) targetX += 1;
-            else if (nextDir == Direction.WEST) targetX -= 1;
+            // Set the exact physical target coordinate
+            if (nextTurn == Direction.NORTH) targetY++;
+            else if (nextTurn == Direction.SOUTH) targetY--;
+            else if (nextTurn == Direction.EAST) targetX++;
+            else if (nextTurn == Direction.WEST) targetX--;
         }
     }
 
-    private Direction getOpposite(Direction dir) {
+    private Direction getOppositeDirection(Direction dir) {
         if (dir == Direction.NORTH) return Direction.SOUTH;
         if (dir == Direction.SOUTH) return Direction.NORTH;
         if (dir == Direction.EAST) return Direction.WEST;
         if (dir == Direction.WEST) return Direction.EAST;
-        return null;
+        return Direction.SOUTH;
+    }
+
+    public Direction getCurrentHeading() {
+        return currentHeading;
     }
 }
