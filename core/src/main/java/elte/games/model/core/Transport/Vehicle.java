@@ -39,14 +39,20 @@ public abstract class Vehicle {
 
     public void update(float delta, Map map) {
         if (map == null) return;
+        if (state == VehicleState.WAITING) return;
 
         // 1. If we are perfectly centered on a tile, figure out where to go next!
         if (currentX == targetX && currentY == targetY) {
+            if (map.hasStopAt(currentX, currentY)) {
+                state = VehicleState.WAITING;
+                return;
+            }
             pickNextDestination(map);
         }
 
         // 2. If we have a destination, drive towards it smoothly!
         if (currentX != targetX || currentY != targetY) {
+            state = VehicleState.MOVING;
             progress += speed * delta;
 
             // We reached the next tile!
@@ -54,9 +60,17 @@ public abstract class Vehicle {
                 currentX = targetX;
                 currentY = targetY;
                 progress = 0f;
+
+                if (map.hasStopAt(currentX, currentY)) {
+                    state = VehicleState.WAITING;
+                    return;
+                }
+
                 // Instantly pick the next tile so movement doesn't stutter!
                 pickNextDestination(map);
             }
+        } else {
+            state = VehicleState.IDLE;
         }
     }
 

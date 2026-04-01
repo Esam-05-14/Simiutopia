@@ -25,6 +25,7 @@ public class GameHUD {
     private Label moneyLabel;
     private Label dateLabel;
     private Label detailsLabel;
+    private TextButton assignStopBtn;
     private Table pauseMenuWindow;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
@@ -135,12 +136,14 @@ public class GameHUD {
         });
         bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
 
-        TextButton assignStopBtn = new TextButton("Assign Stop", skin);
+        assignStopBtn = new TextButton("Assign Stop", skin);
         assignStopBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Assign Stop activated");
+                if (inputHandler != null) {
+                    boolean enabled = inputHandler.toggleStopPlacementMode();
+                    assignStopBtn.setText(enabled ? "Stop ON" : "Assign Stop");
+                }
             }
         });
         bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
@@ -251,6 +254,12 @@ public class GameHUD {
     public void updateDateLabel(String currentFormattedDate) {
         if (dateLabel != null) {
             dateLabel.setText(currentFormattedDate);
+        }
+    }
+
+    public void syncStopModeIndicator(boolean isEnabled) {
+        if (assignStopBtn != null) {
+            assignStopBtn.setText(isEnabled ? "Stop ON" : "Assign Stop");
         }
     }
 

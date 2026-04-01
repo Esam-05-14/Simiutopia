@@ -5,8 +5,10 @@ import elte.games.model.core.map.MapGenerator;
 import elte.games.model.core.map.ForestGrowthSystem;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.Transport.Truck;
+import com.badlogic.gdx.math.Vector2;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class GameModel {
@@ -57,4 +59,38 @@ public class GameModel {
     public Map getMap() { return map; }
     public GameTime getTime() { return time; }
     public List<Vehicle> getVehicles() { return vehicles; }
+    public List<Vehicle> getVehiclesView() { return Collections.unmodifiableList(vehicles); }
+
+    public Map.StopPlacementResult placeStopAt(int x, int y) {
+        return map.tryPlaceStop(x, y);
+    }
+
+    public void buildRoadPath(List<Vector2> path) {
+        if (path == null) return;
+
+        for (Vector2 p : path) {
+            map.addRoadByCoordinates((int) p.x, (int) p.y);
+        }
+        map.updateAllRoadConnections();
+    }
+
+    public void removeRoadAt(int x, int y) {
+        map.removeRoadByCoordinates(x, y);
+        map.updateAllRoadConnections();
+    }
+
+    public void addVehicle(Vehicle vehicle) {
+        if (vehicle != null) {
+            vehicles.add(vehicle);
+        }
+    }
+
+    public boolean hasVehicleAt(int x, int y) {
+        for (Vehicle v : vehicles) {
+            if (Math.round(v.targetX) == x && Math.round(v.targetY) == y) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

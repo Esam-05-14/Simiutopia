@@ -6,6 +6,9 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.commands.ActionResult;
+import elte.games.model.core.commands.GameplayCommands;
+import elte.games.model.core.commands.GridPoint;
 import elte.games.model.core.enums.BridgeType;
 
 import java.util.ArrayList;
@@ -14,11 +17,12 @@ import java.util.List;
 public class InputHandler extends InputAdapter {
 
     // --- UNIFIED STATE MACHINE ---
-    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE }
+    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP }
     private InputMode currentMode = InputMode.CAMERA_DRAG;
 
     private final GameModel model;
     private final WorldRenderer renderer;
+    private final GameplayCommands gameplayCommands;
 
     // --- Camera Trackers ---
     private float lastMouseX, lastMouseY;
@@ -39,9 +43,10 @@ public class InputHandler extends InputAdapter {
     private static final float X_OFFSET = 0f;
     private final Vector3 unprojected = new Vector3();
 
-    public InputHandler(GameModel model, WorldRenderer renderer) {
+    public InputHandler(GameModel model, WorldRenderer renderer, GameplayCommands gameplayCommands) {
         this.model = model;
         this.renderer = renderer;
+        this.gameplayCommands = gameplayCommands;
     }
 
     // -------------------------------------------------------------------------
@@ -66,6 +71,19 @@ public class InputHandler extends InputAdapter {
         this.roadStartTile = null; // Reset unified tracker
         if (model.getMap() != null) model.getMap().getPreviewPath().clear();
         System.out.println("Mode switched to: " + currentMode + " [" + bridgeType + "]");
+    }
+
+    public boolean toggleStopPlacementMode() {
+        if (currentMode == InputMode.PLACE_STOP) {
+            setMode(InputMode.CAMERA_DRAG, null);
+            return false;
+        }
+        setMode(InputMode.PLACE_STOP, null);
+        return true;
+    }
+
+    public boolean isStopPlacementModeEnabled() {
+        return currentMode == InputMode.PLACE_STOP;
     }
 
     // -------------------------------------------------------------------------
@@ -153,6 +171,7 @@ public class InputHandler extends InputAdapter {
         if (currentMode == InputMode.BUILD_ROAD ||
             currentMode == InputMode.BUILD_BRIDGE ||
             currentMode == InputMode.SPAWN_VEHICLE ||
+            currentMode == InputMode.PLACE_STOP ||
             button == Input.Buttons.RIGHT) {
 
             handleBuildAction(screenX, screenY, button);
@@ -173,32 +192,17 @@ public class InputHandler extends InputAdapter {
         int y = (int) gridPos.y;
 
         if (button == Input.Buttons.LEFT) {
+            if (currentMode == InputMode.PLACE_STOP) {
+                ActionResult result = gameplayCommands.placeStop(x, y);
+                System.out.println(result.message());
+                return;
+            }
 
             // --- NEW AAA TRAFFIC SPAWNER ---
             // --- NEW AAA TRAFFIC SPAWNER ---
             if (currentMode == InputMode.SPAWN_VEHICLE) {
-                if (model.getMap().getTile(x, y) instanceof elte.games.model.core.map.RoadTile) {
-
-                    // --- AAA ANTI-STACKING CHECK ---
-                    boolean isOccupied = false;
-                    for (elte.games.model.core.Transport.Vehicle v : model.getVehicles()) {
-                        // Check if any car is already occupying this exact grid coordinate
-                        if (Math.round(v.targetX) == x && Math.round(v.targetY) == y) {
-                            isOccupied = true;
-                            break;
-                        }
-                    }
-
-                    if (isOccupied) {
-                        System.out.println("Traffic Jam! You cannot spawn a car on top of another car.");
-                    } else {
-                        model.getVehicles().add(new elte.games.model.core.Transport.Truck(x, y));
-                        System.out.println("Vroom! Vehicle spawned successfully at " + x + ", " + y);
-                    }
-
-                } else {
-                    System.out.println("Error: Vehicles can only be spawned on roads or bridges!");
-                }
+                ActionResult result = gameplayCommands.spawnVehicle(x, y);
+                System.out.println(result.message());
                 return; // Stop running the rest of the method!
             }
             // -------------------------------
@@ -213,24 +217,22 @@ public class InputHandler extends InputAdapter {
             } else {
                 // Click 2: Build the path!
                 List<Vector2> finalPath = model.getMap().getPreviewPath();
-                if (finalPath != null) {
-                    for (Vector2 p : finalPath) {
-                        model.getMap().addRoadByCoordinates((int)p.x, (int)p.y);
-                    }
+                ActionResult result;
+                if (currentMode == InputMode.BUILD_BRIDGE) {
+                    result = gameplayCommands.buildBridgePath(toGridPoints(finalPath));
+                } else {
+                    result = gameplayCommands.buildRoadPath(toGridPoints(finalPath));
                 }
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
-                System.out.println("Blueprint built successfully!");
-
-                model.getMap().updateAllRoadConnections();
+                System.out.println(result.message());
             }
         } else if (button == Input.Buttons.RIGHT) {
             if ((currentMode == InputMode.BUILD_ROAD || currentMode == InputMode.BUILD_BRIDGE) && roadStartTile != null) {
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
             } else {
-                model.getMap().removeRoadByCoordinates(x, y);
-                model.getMap().updateAllRoadConnections();
+                gameplayCommands.removeRoad(x, y);
             }
         }
     }
@@ -276,6 +278,17 @@ public class InputHandler extends InputAdapter {
         }
 
         model.getMap().setPreviewPath(path);
+    }
+
+    private List<GridPoint> toGridPoints(List<Vector2> path) {
+        List<GridPoint> points = new ArrayList<>();
+        if (path == null) {
+            return points;
+        }
+        for (Vector2 p : path) {
+            points.add(new GridPoint((int) p.x, (int) p.y));
+        }
+        return points;
     }
 
     // -------------------------------------------------------------------------

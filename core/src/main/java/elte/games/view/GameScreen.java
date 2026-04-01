@@ -4,6 +4,8 @@ import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.GL20;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.commands.GameplayActionService;
+import elte.games.model.core.commands.GameplayCommands;
 
 public class GameScreen implements Screen {
     private GameModel model;
@@ -12,6 +14,7 @@ public class GameScreen implements Screen {
     private MinimapRenderer minimap;
     private InputHandler inputHandler;
     private GameLoop gameLoop;
+    private GameplayCommands gameplayCommands;
 
     public GameScreen(GameModel model) {
         this.model = model;
@@ -20,9 +23,10 @@ public class GameScreen implements Screen {
         
         // 1. Initialize the GameLoop first
         this.gameLoop = new GameLoop(model);
+        this.gameplayCommands = new GameplayActionService(model);
 
         // 2. Initialize the updated InputHandler (requires model and renderer)
-        this.inputHandler = new InputHandler(model, renderer);
+        this.inputHandler = new InputHandler(model, renderer, gameplayCommands);
 
         // 3. Initialize the HUD with the loop and input handler
         this.hud = new GameHUD(gameLoop, inputHandler);
@@ -61,6 +65,7 @@ public class GameScreen implements Screen {
         // 2. Update HUD Labels
         String currentTimeText = model.getTime().getFormattedDate();
         hud.updateDateLabel(currentTimeText);
+        hud.syncStopModeIndicator(inputHandler.isStopPlacementModeEnabled());
 
         // 3. Clear Screen
         Gdx.gl.glClearColor(0.1f, 0.1f, 0.15f, 1);
