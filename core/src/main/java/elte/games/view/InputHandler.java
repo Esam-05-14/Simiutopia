@@ -10,6 +10,7 @@ import elte.games.model.core.commands.ActionResult;
 import elte.games.model.core.commands.GameplayCommands;
 import elte.games.model.core.commands.GridPoint;
 import elte.games.model.core.enums.BridgeType;
+import elte.games.model.core.map.Tile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -232,6 +233,7 @@ public class InputHandler extends InputAdapter {
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
             } else {
+                model.removeForestAt(x,y);
                 gameplayCommands.removeRoad(x, y);
             }
         }
@@ -321,4 +323,19 @@ public class InputHandler extends InputAdapter {
         renderer.getCamera().update();
         return true;
     }
+
+//    public boolean hoverOver(int screenX, int screenY){
+//        Vector2 gridPos = screenToGrid(screenX, screenY);
+//        int x = (int) gridPos.x;
+//        int y = (int) gridPos.y;
+//        Tile prevTile =model.getMap().getTile(x,y);
+//        model.getMap().setTile(x,y,null);
+//        try {
+//            wait(10);
+//            return true;
+//        }catch (Exception e){
+//            return false;
+//        }
+//    }
+
 }

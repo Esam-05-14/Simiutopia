@@ -20,7 +20,7 @@ public class GameScreen implements Screen {
         this.model = model;
         this.renderer = new WorldRenderer();
         this.minimap = new MinimapRenderer();
-        
+
         // 1. Initialize the GameLoop first
         this.gameLoop = new GameLoop(model);
         this.gameplayCommands = new GameplayActionService(model);
@@ -38,7 +38,7 @@ public class GameScreen implements Screen {
 
         // UI gets input priority
         multiplexer.addProcessor(hud.getStage());
-        
+
         // Escape key for Pause Menu
         multiplexer.addProcessor(new InputAdapter() {
             @Override
@@ -50,7 +50,7 @@ public class GameScreen implements Screen {
                 return false;
             }
         });
-        
+
         // Map interactions (Roads, Bridges, Camera) get input last
         multiplexer.addProcessor(inputHandler);
 

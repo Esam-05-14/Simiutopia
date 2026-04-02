@@ -1,5 +1,6 @@
 package elte.games.model.core;
 
+import elte.games.model.core.map.GrassTile;
 import elte.games.model.core.map.Map;
 import elte.games.model.core.map.MapGenerator;
 import elte.games.model.core.map.ForestGrowthSystem;
@@ -41,7 +42,7 @@ public class GameModel {
     public void update(float scaledDelta) {
         // 1. Advance the game time
         boolean isNewDay = time.advanceTime(scaledDelta);
-        
+
         // 2. Handle Daily Events (Forest growth, Economy, etc.)
         if (isNewDay) {
             forestSystem.update(this.map);
@@ -78,7 +79,9 @@ public class GameModel {
         map.removeRoadByCoordinates(x, y);
         map.updateAllRoadConnections();
     }
-
+    public void removeForestAt(int x, int y){
+        map.setTile(x,y,new GrassTile(x,y));
+    }
     public void addVehicle(Vehicle vehicle) {
         if (vehicle != null) {
             vehicles.add(vehicle);

@@ -57,6 +57,7 @@ public class Map {
     }
     public void setTile(int x, int y, Tile tile) {
         if (isInBounds(x, y)) {
+
             tiles[y][x] = tile;
         }
     }
