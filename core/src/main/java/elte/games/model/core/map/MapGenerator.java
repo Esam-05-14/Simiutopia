@@ -247,11 +247,61 @@ public class MapGenerator {
     // =========================================================================
     //  STEP 5b — FACILITY PLACEMENT
     // =========================================================================
-    private List<Facility> placeFacilities(Tile[][] tiles, int width, int height,
-                                           List<City> cities) {
+//    private List<Facility> placeFacilities(Tile[][] tiles, int width, int height,
+//                                           List<City> cities) {
+//        List<Facility> facilities    = new ArrayList<>();
+//        List<int[]>    placedCorners = new ArrayList<>();
+//
+//        for (City c : cities) {
+//            if (!c.getTiles().isEmpty()) {
+//                Tile t = c.getTiles().get(0);
+//                placedCorners.add(new int[]{t.getGridX(), t.getGridY()});
+//            }
+//        }
+//
+//        int id = 1, typeIndex = 0;
+//
+//        int facMinX = (int)(width  * 0.15f);
+//        int facMinY = (int)(height * 0.15f);
+//        int facMaxX = (int)(width  * 0.85f) - FACILITY_SIZE;
+//        int facMaxY = (int)(height * 0.85f) - FACILITY_SIZE;
+//
+//        for (int attempt = 0; attempt < 3000 && facilities.size() < NUM_FACILITIES; attempt++) {
+//            int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
+//            int fy = facMinY + random.nextInt(Math.max(1, facMaxY - facMinY));
+//            if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE))    continue;
+//            if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
+//
+//            int          ti = typeIndex % FAC_TYPES.length;
+//            FacilityType ft = FAC_TYPES[ti];
+//            CargoType    coIn = null;
+//            CargoType    coOut = FAC_OUTPUTS[ti];
+//            String       fn = FAC_NAMES[ti];
+//            if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
+//            else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
+//            else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
+//            typeIndex++;
+//
+//            List<Tile> facTiles = new ArrayList<>();
+//            Facility fac = new Facility(id++, fn, facTiles, ft, coIn, coOut, 50,50,  1.0f);
+//
+//            for (int dy = 0; dy < FACILITY_SIZE; dy++) {
+//                for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {
+//                    FacilityTile fft = new FacilityTile(fx + ddx, fy + dy, fac);
+//                    tiles[fy + dy][fx + ddx] = fft;
+//                    facTiles.add(fft);
+//                }
+//            }
+//            facilities.add(fac);
+//            placedCorners.add(new int[]{fx, fy});
+//        }
+//        return facilities;
+//    }
+    private List<Facility> placeFacilities(Tile[][] tiles, int width, int height, List<City> cities) {
         List<Facility> facilities    = new ArrayList<>();
         List<int[]>    placedCorners = new ArrayList<>();
 
+        // Keep track of cities to avoid bulldozing them
         for (City c : cities) {
             if (!c.getTiles().isEmpty()) {
                 Tile t = c.getTiles().get(0);
@@ -259,45 +309,112 @@ public class MapGenerator {
             }
         }
 
-        int id = 1, typeIndex = 0;
-
+        int id = 1;
         int facMinX = (int)(width  * 0.15f);
         int facMinY = (int)(height * 0.15f);
         int facMaxX = (int)(width  * 0.85f) - FACILITY_SIZE;
         int facMaxY = (int)(height * 0.85f) - FACILITY_SIZE;
 
-        for (int attempt = 0; attempt < 3000 && facilities.size() < NUM_FACILITIES; attempt++) {
-            int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
-            int fy = facMinY + random.nextInt(Math.max(1, facMaxY - facMinY));
-            if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE))    continue;
-            if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
+        // --- NEW LOGIC: We loop by 2! We spawn the Raw Producer and its Factory as a pair. ---
+        for (int typeIndex = 0; typeIndex < NUM_FACILITIES && typeIndex < FAC_TYPES.length; typeIndex += 2) {
 
-            int          ti = typeIndex % FAC_TYPES.length;
-            FacilityType ft = FAC_TYPES[ti];
-            CargoType    coIn = null;
-            CargoType    coOut = FAC_OUTPUTS[ti];
-            String       fn = FAC_NAMES[ti];
-            if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
-            else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
-            else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
-            typeIndex++;
+            // ==========================================
+            // 1. PLACE RAW MATERIAL PRODUCER (Farms/Mines)
+            // ==========================================
+            int rawX = -1, rawY = -1;
+            for (int attempt = 0; attempt < 3000; attempt++) {
+                int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
+                int fy = facMinY + random.nextInt(Math.max(1, facMaxY - facMinY));
 
-            List<Tile> facTiles = new ArrayList<>();
-            Facility fac = new Facility(id++, fn, facTiles, ft, coIn, coOut, 50,50,  1.0f);
+                if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE)) continue;
+                if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
 
-            for (int dy = 0; dy < FACILITY_SIZE; dy++) {
-                for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {
-                    FacilityTile fft = new FacilityTile(fx + ddx, fy + dy, fac);
-                    tiles[fy + dy][fx + ddx] = fft;
-                    facTiles.add(fft);
+                rawX = fx; rawY = fy;
+                break;
+            }
+
+            // If we successfully found a spot, build it!
+            if (rawX != -1) {
+                FacilityType ft = FAC_TYPES[typeIndex];
+                CargoType    coOut = FAC_OUTPUTS[typeIndex];
+                String       fn = FAC_NAMES[typeIndex];
+
+                List<Tile> facTiles = new ArrayList<>();
+                Facility fac = new Facility(id++, fn, facTiles, ft, null, coOut, 50, 50, 1.0f);
+
+                for (int dy = 0; dy < FACILITY_SIZE; dy++) {
+                    for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {
+                        FacilityTile fft = new FacilityTile(rawX + ddx, rawY + dy, fac);
+                        tiles[rawY + dy][rawX + ddx] = fft;
+                        facTiles.add(fft);
+                    }
+                }
+                facilities.add(fac);
+                placedCorners.add(new int[]{rawX, rawY});
+            }
+
+            // ==========================================
+            // 2. PLACE MATCHING FACTORY NEARBY!
+            // ==========================================
+            if (rawX != -1 && (typeIndex + 1) < FAC_TYPES.length) {
+                int factX = -1, factY = -1;
+
+                // Try to place it 10 to 25 tiles away from the raw material to create an "Industrial Zone"
+                for (int attempt = 0; attempt < 3000; attempt++) {
+                    int offsetX = (random.nextBoolean() ? 1 : -1) * (10 + random.nextInt(15));
+                    int offsetY = (random.nextBoolean() ? 1 : -1) * (10 + random.nextInt(15));
+
+                    int fx = Math.max(facMinX, Math.min(facMaxX, rawX + offsetX));
+                    int fy = Math.max(facMinY, Math.min(facMaxY, rawY + offsetY));
+
+                    if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE)) continue;
+                    if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
+
+                    factX = fx; factY = fy;
+                    break;
+                }
+
+                // Fallback: If the area around the farm/mine is covered in water, just put it anywhere valid
+                if (factX == -1) {
+                    for (int attempt = 0; attempt < 3000; attempt++) {
+                        int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
+                        int fy = facMinY + random.nextInt(Math.max(1, facMaxY - facMinY));
+                        if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE)) continue;
+                        if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
+                        factX = fx; factY = fy;
+                        break;
+                    }
+                }
+
+                // If we successfully found a spot, build the factory!
+                if (factX != -1) {
+                    FacilityType ft = FAC_TYPES[typeIndex + 1];
+                    CargoType    coOut = FAC_OUTPUTS[typeIndex + 1];
+                    CargoType    coIn = null;
+                    String       fn = FAC_NAMES[typeIndex + 1];
+
+                    // Assign proper inputs
+                    if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
+                    else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
+                    else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
+
+                    List<Tile> facTiles = new ArrayList<>();
+                    Facility fac = new Facility(id++, fn, facTiles, ft, coIn, coOut, 50, 50, 1.0f);
+
+                    for (int dy = 0; dy < FACILITY_SIZE; dy++) {
+                        for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {
+                            FacilityTile fft = new FacilityTile(factX + ddx, factY + dy, fac);
+                            tiles[factY + dy][factX + ddx] = fft;
+                            facTiles.add(fft);
+                        }
+                    }
+                    facilities.add(fac);
+                    placedCorners.add(new int[]{factX, factY});
                 }
             }
-            facilities.add(fac);
-            placedCorners.add(new int[]{fx, fy});
         }
         return facilities;
     }
-
     // =========================================================================
     //  STEP 5c — FOREST BUFFER
     //  Wipe forest within FOREST_CITY_BUFFER tiles of any city or facility tile.

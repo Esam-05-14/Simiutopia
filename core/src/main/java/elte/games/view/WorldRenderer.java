@@ -393,6 +393,7 @@ public class WorldRenderer {
                 case STEEL_FACTORY: return get("steel_factory");
                 case WOOD_FACTORY:  return get("wood_factory");
                 case FARM: return get("water");
+                case IRON_MINE:  return get("dirt");
                 default:            return get("building4");
             }
         }
