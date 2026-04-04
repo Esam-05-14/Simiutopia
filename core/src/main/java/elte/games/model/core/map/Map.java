@@ -33,6 +33,16 @@ public class Map {
     public List<Vector2> getPreviewPath() { return previewPath; }
     public void setPreviewPath(List<Vector2> path) { this.previewPath = path; }
 
+    public Facility getFacilityAt(int currentX, int currentY) {
+
+        for (Facility f : facilities){
+            if (f.hasTileAt(currentX, currentY)){
+                return  f;
+            }
+        }
+        return  null;
+    }
+
     public static class StopPlacementResult {
         private final boolean success;
         private final String message;

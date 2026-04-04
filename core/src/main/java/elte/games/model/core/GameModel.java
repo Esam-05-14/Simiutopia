@@ -1,9 +1,8 @@
 package elte.games.model.core;
 
-import elte.games.model.core.map.GrassTile;
-import elte.games.model.core.map.Map;
-import elte.games.model.core.map.MapGenerator;
-import elte.games.model.core.map.ForestGrowthSystem;
+import elte.games.model.core.enums.CargoType;
+import elte.games.model.core.enums.TruckType;
+import elte.games.model.core.map.*;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.Transport.Truck;
 import com.badlogic.gdx.math.Vector2;
@@ -36,7 +35,7 @@ public class GameModel {
         this.map = generator.generate(80, 60);
 
         // Add a starting test truck (from Mohanned's branch)
-        this.vehicles.add(new Truck(40, 30));
+        //this.vehicles.add(new Truck(40, 30, TruckType.PAPER_TRUCK, CargoType.PROCESSED_PAPER));
     }
 
     public void update(float scaledDelta) {
@@ -53,6 +52,10 @@ public class GameModel {
         // 3. Move the vehicles continuously every frame
         for (Vehicle v : vehicles) {
             v.update(scaledDelta, this.map);
+        }
+
+        for (Facility facility : map.getFacilities()) {
+            facility.update(scaledDelta);
         }
     }
 

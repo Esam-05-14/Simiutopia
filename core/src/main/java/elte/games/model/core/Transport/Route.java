@@ -8,7 +8,16 @@ public class Route {
     private int currentIndex;
     private boolean isCircular;
     private Vehicle assignedVehicle;
-    public Route(){}
+    private String name;
+
+    public Route(String name){
+        this.name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
     public Stop getNextStop() {
         if (schedule.isEmpty()) return null;
         currentIndex = (currentIndex + 1) % schedule.size();
@@ -18,5 +27,13 @@ public class Route {
     public void addStop(Stop s) { schedule.add(s); }
     public void removeStop(Stop s) { schedule.remove(s); }
     public void reset() { currentIndex = 0; }
+    public Stop getStop(int index) {
+        if (schedule.isEmpty()) return null;
+        return schedule.get(index % schedule.size()); // Loops back to start automatically!
+    }
+
+    public int getStopCount() {
+        return schedule.size();
+    }
 }
 

@@ -149,11 +149,12 @@ public class GameHUD {
         bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
 
         TextButton assignRouteBtn = new TextButton("Assign Route", skin);
-        assignRouteBtn.addListener(new ClickListener(){
+
+        assignRouteBtn.addListener(new ClickListener() {
             @Override
-            public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Assign Route activated");
+            public void clicked(InputEvent event, float x, float y) {
+
+                inputHandler.toggleAssignRouteMode();
             }
         });
 

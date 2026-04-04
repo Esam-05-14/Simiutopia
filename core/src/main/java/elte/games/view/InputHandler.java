@@ -18,7 +18,7 @@ import java.util.List;
 public class InputHandler extends InputAdapter {
 
     // --- UNIFIED STATE MACHINE ---
-    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP }
+    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP, ASSIGN_ROUTE }
     private InputMode currentMode = InputMode.CAMERA_DRAG;
 
     private final GameModel model;
@@ -126,6 +126,7 @@ public class InputHandler extends InputAdapter {
         lastMouseY = screenY;
         isDraggingCamera = false;
 
+
         return true;
     }
 
@@ -173,6 +174,7 @@ public class InputHandler extends InputAdapter {
             currentMode == InputMode.BUILD_BRIDGE ||
             currentMode == InputMode.SPAWN_VEHICLE ||
             currentMode == InputMode.PLACE_STOP ||
+            currentMode == InputMode.ASSIGN_ROUTE ||
             button == Input.Buttons.RIGHT) {
 
             handleBuildAction(screenX, screenY, button);
@@ -193,6 +195,12 @@ public class InputHandler extends InputAdapter {
         int y = (int) gridPos.y;
 
         if (button == Input.Buttons.LEFT) {
+            if (currentMode == InputMode.ASSIGN_ROUTE) {
+                ActionResult result = gameplayCommands.addStopToRoute(x, y);
+                System.out.println(result.message());
+                return;
+            }
+
             if (currentMode == InputMode.PLACE_STOP) {
                 ActionResult result = gameplayCommands.placeStop(x, y);
                 System.out.println(result.message());
@@ -232,7 +240,12 @@ public class InputHandler extends InputAdapter {
             if ((currentMode == InputMode.BUILD_ROAD || currentMode == InputMode.BUILD_BRIDGE) && roadStartTile != null) {
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
-            } else {
+            }
+            else if (currentMode != InputMode.CAMERA_DRAG) {
+                setMode(InputMode.CAMERA_DRAG, null);
+                System.out.println("[Cancel] Unequipped tool. Returned to CAMERA_DRAG.");
+            }
+            else {
                 model.removeForestAt(x,y);
                 gameplayCommands.removeRoad(x, y);
             }
@@ -280,6 +293,18 @@ public class InputHandler extends InputAdapter {
         }
 
         model.getMap().setPreviewPath(path);
+    }
+
+    public void toggleAssignRouteMode() {
+        if (currentMode == InputMode.ASSIGN_ROUTE) {
+            setMode(InputMode.CAMERA_DRAG, null);
+            System.out.println("[UI] Toggled OFF Route Assignment Mode.");
+        } else {
+            setMode(InputMode.ASSIGN_ROUTE, null);
+            // Tell the service to create a fresh clipboard!
+            System.out.println("[UI] Toggled ON Route Assignment Mode!");
+            gameplayCommands.startNewRoute("Custom Route " + System.currentTimeMillis() % 1000);
+        }
     }
 
     private List<GridPoint> toGridPoints(List<Vector2> path) {

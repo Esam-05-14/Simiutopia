@@ -1,6 +1,7 @@
 package elte.games.model.core.Transport;
 
 import elte.games.model.core.enums.*;
+import elte.games.model.core.map.Facility;
 
 public class Bus extends Vehicle {
     private int passengerCount;
@@ -15,6 +16,16 @@ public class Bus extends Vehicle {
     @Override
     public boolean canCarry(CargoType type) {
         return type == CargoType.PASSENGERS;
+    }
+
+    @Override
+    public boolean isFacilityRelated(Facility facility) {
+        return false;
+    }
+
+    @Override
+    public void interactWithFacility(Facility facility) {
+        return;
     }
 
     public void loadPassengers(int amt) {

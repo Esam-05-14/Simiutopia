@@ -47,18 +47,19 @@ public class MapGenerator {
     };
 
     private static final FacilityType[] FAC_TYPES = {
-        FacilityType.PAPER_FACTORY, FacilityType.STEEL_FACTORY,
-        FacilityType.WOOD_FACTORY,  FacilityType.PAPER_FACTORY,
-        FacilityType.STEEL_FACTORY, FacilityType.WOOD_FACTORY
+        FacilityType.FARM, FacilityType.PAPER_FACTORY,
+        FacilityType.IRON_MINE,  FacilityType.STEEL_FACTORY,
+        FacilityType.FARM, FacilityType.WOOD_FACTORY
     };
     private static final CargoType[] FAC_OUTPUTS = {
-        CargoType.TIN_PAPER,        CargoType.STEEL,
-        CargoType.WOOD,             CargoType.PROCESSED_PAPER,
-        CargoType.STEEL,            CargoType.FURNITURE
+        CargoType.TIN_PAPER,        CargoType.PROCESSED_PAPER,
+        CargoType.IRON,             CargoType.STEEL,
+        CargoType.WOOD,            CargoType.FURNITURE
     };
     private static final String[] FAC_NAMES = {
-        "Paper Plant A", "Steel Mill A", "Sawmill A",
-        "Paper Plant B", "Steel Mill B", "Sawmill B"
+        "Paper Crop Farm",  "Paper Plant A",
+        "Iron Mine A",      "Steel Mill A",
+        "Lumber Camp A",    "Furniture Factory A"
     };
 
     // ── Fields ────────────────────────────────────────────────────────────────
@@ -273,12 +274,16 @@ public class MapGenerator {
 
             int          ti = typeIndex % FAC_TYPES.length;
             FacilityType ft = FAC_TYPES[ti];
-            CargoType    co = FAC_OUTPUTS[ti];
+            CargoType    coIn = null;
+            CargoType    coOut = FAC_OUTPUTS[ti];
             String       fn = FAC_NAMES[ti];
+            if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
+            else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
+            else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
             typeIndex++;
 
             List<Tile> facTiles = new ArrayList<>();
-            Facility fac = new Facility(id++, fn, facTiles, ft, co, 50, 1.0f);
+            Facility fac = new Facility(id++, fn, facTiles, ft, coIn, coOut, 50,50,  1.0f);
 
             for (int dy = 0; dy < FACILITY_SIZE; dy++) {
                 for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {

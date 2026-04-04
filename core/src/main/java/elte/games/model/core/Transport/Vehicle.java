@@ -1,11 +1,10 @@
 package elte.games.model.core.Transport;
 
+import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.enums.CargoType; // <-- Added this!
 import elte.games.model.core.enums.Direction;
 import elte.games.model.core.enums.VehicleState;
-import elte.games.model.core.map.Map;
-import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
+import elte.games.model.core.map.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +23,13 @@ public abstract class Vehicle {
     protected VehicleState state;
     private final Random random = new Random();
 
+    protected float waitTimer = 0f;
+    protected final float MAX_WAIT_TIME = 2.0f;
+
+    protected Route route;
+    protected int currentStopIndex = 0;
+    protected List<Vector2> activePath = new ArrayList<>();
+
     public Vehicle(int startX, int startY) {
         this.currentX = startX;
         this.currentY = startY;
@@ -36,54 +42,143 @@ public abstract class Vehicle {
 
     // --- FIX: Restored your teammate's method so Bus, Truck, and Van can override it! ---
     public abstract boolean canCarry(CargoType type);
+    public abstract boolean isFacilityRelated(Facility facility);
+    public abstract void interactWithFacility(Facility facility);
 
     public void update(float delta, Map map) {
         if (map == null) return;
-        if (state == VehicleState.WAITING) return;
+        if (state == VehicleState.FROZEN || state == VehicleState.MAINTENANCE) return;
+        if (state == VehicleState.LOADING || state == VehicleState.WAITING) {
+            waitTimer += delta;
+            if (waitTimer >= MAX_WAIT_TIME) {
+                // Done loading! Drive away.
+                waitTimer = 0f;
+                state = VehicleState.MOVING;
+                pickNextDestination(map);
+            }
+            return;
+        }// Don't process movement while parked!
 
         // 1. If we are perfectly centered on a tile, figure out where to go next!
         if (currentX == targetX && currentY == targetY) {
-            if (map.hasStopAt(currentX, currentY)) {
-                state = VehicleState.WAITING;
-                return;
+            checkStopAndLoad(map);
+            if (state != VehicleState.LOADING) {
+                pickNextDestination(map);
             }
-            pickNextDestination(map);
         }
 
         // 2. If we have a destination, drive towards it smoothly!
-        if (currentX != targetX || currentY != targetY) {
-            state = VehicleState.MOVING;
+        if (state == VehicleState.MOVING) {
             progress += speed * delta;
 
-            // We reached the next tile!
             if (progress >= 1.0f) {
                 currentX = targetX;
                 currentY = targetY;
                 progress = 0f;
 
-                if (map.hasStopAt(currentX, currentY)) {
-                    state = VehicleState.WAITING;
-                    return;
+                checkStopAndLoad(map);
+                if (state != VehicleState.LOADING) {
+                    pickNextDestination(map);
                 }
-
-                // Instantly pick the next tile so movement doesn't stutter!
-                pickNextDestination(map);
             }
-        } else {
-            state = VehicleState.IDLE;
+        } else if (state == VehicleState.IDLE) {
+            pickNextDestination(map); // Kickstart movement if idle
+        }
+//        if (currentX != targetX || currentY != targetY) {
+//            state = VehicleState.MOVING;
+//            progress += speed * delta;
+//
+//            // We reached the next tile!
+//            if (progress >= 1.0f) {
+//                currentX = targetX;
+//                currentY = targetY;
+//                progress = 0f;
+//
+//                if (map.hasStopAt(currentX, currentY)) {
+//                    state = VehicleState.WAITING;
+//                    return;
+//                }
+//
+//                // Instantly pick the next tile so movement doesn't stutter!
+//                pickNextDestination(map);
+//            }
+//        } else {
+//            state = VehicleState.IDLE;
+//        }
+    }
+
+//    private void checkFacilityStop(Map map) {
+//        // NOTE: Make sure your Map class has a getFacilityAt(x, y) method!
+//        Facility facility = map.getFacilityAt(currentX, currentY);
+//
+//        if (facility != null && isFacilityRelated(facility)) {
+//            state = VehicleState.LOADING; // Freeze the vehicle!
+//            interactWithFacility(facility); // Exchange the goods!
+//        }
+//    }
+private boolean checkStopAndLoad(Map map) {
+    // 1. Is there a physical Stop sign on this exact road tile?
+    if (!map.hasStopAt(currentX, currentY)) {
+        return false; // Keep driving!
+    }
+    System.out.println("\n--- TRUCK AT (" + currentX + ", " + currentY + ") ---");
+    System.out.println("1. STOP FOUND! Rolling down the window to check neighbors...");
+
+    // 2. We hit a stop! Look at the 4 adjacent tiles for a Facility.
+    int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+
+    for (int[] dir : directions) {
+        int checkX = currentX + dir[0];
+        int checkY = currentY + dir[1];
+
+        if (!map.isInBounds(checkX, checkY)) continue;
+
+        Tile neighborTile = map.getTile(checkX, checkY);
+        System.out.println("  -> Looking at neighbor (" + checkX + ", " + checkY + "): It is a " + neighborTile.getClass().getSimpleName());
+        // 3. Did we find a facility tile?
+        if (neighborTile instanceof FacilityTile) {
+            Facility facility = ((FacilityTile) neighborTile).getFacility();
+            System.out.println("  -> FACILITY TILE SPOTTED! Belongs to: " + facility.getName());
+
+            System.out.println("  -> Asking Truck if it cares about this facility...");
+            if (isFacilityRelated(facility)) {
+                System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
+                state = VehicleState.LOADING;
+                interactWithFacility(facility);
+                // tell the gps tp target the next stop
+//                if (route != null) {
+//                    currentStopIndex++;
+//                    activePath.clear(); // Clear the old path so it calculates a new one!
+//                }
+                return true;
+            } else {
+                System.out.println("  -> FAILED: Truck says this facility is irrelevant.");
+            }
         }
     }
 
+    System.out.println("-> Leaving stop. No related facility found adjacent to this stop.");
+    System.out.println("-----------------------------------\n");
+    return false;
+}
+ //old logic with no routing implementation
     private void pickNextDestination(Map map) {
+        state = VehicleState.MOVING;
         Tile currentTile = map.getTile(currentX, currentY);
 
         // AAA SAFETY: If the player bulldozed the road under the truck, stop moving!
-        if (!(currentTile instanceof RoadTile)) return;
+        if (!(currentTile instanceof RoadTile)) {
+            state = VehicleState.IDLE;
+            return;
+        }
 
         RoadTile road = (RoadTile) currentTile;
         Set<Direction> connections = road.getConnections();
 
-        if (connections.isEmpty()) return; // Dead end!
+        if (connections.isEmpty()) {
+            state = VehicleState.IDLE;
+            return; // Dead end!
+        }
 
         // --- AAA SMART ROUTING LOGIC ---
         Direction cameFrom = getOppositeDirection(currentHeading);
@@ -116,8 +211,54 @@ public abstract class Vehicle {
         if (dir == Direction.WEST) return Direction.EAST;
         return Direction.SOUTH;
     }
-
+//private void pickNextDestination(Map map) {
+//    state = VehicleState.MOVING;
+//
+//    // 1. If we don't have a route, just idle! (We are waiting for the player to assign one)
+//    if (route == null || route.getStopCount() == 0) {
+//        state = VehicleState.IDLE;
+//        return;
+//    }
+//
+//    // 2. If our GPS path is empty, calculate a path to the target stop!
+//    if (activePath == null || activePath.isEmpty()) {
+//        Stop targetStop = route.getStop(currentStopIndex);
+//        if (currentX == targetStop.getGridX() && currentY == targetStop.getGridY()) {
+//            currentStopIndex++; // Cross it off the list!
+//            targetStop = route.getStop(currentStopIndex); // Look at the next stop
+//            System.out.println("[GPS] Arrived at destination! Routing to next stop: " + targetStop.getDisplayName());
+//        }
+//
+//        activePath = RoadPathfinder.findPath(map, currentX, currentY, targetStop.getGridX(), targetStop.getGridY());
+//
+//        if (activePath == null || activePath.isEmpty()) {
+//            System.out.println("GPS ERROR: No valid road to the next stop!");
+//            state = VehicleState.IDLE;
+//            return;
+//        }
+//    }
+//
+//    // 3. If it's STILL empty, the road must be broken/deleted!
+//
+//
+//    // 4. Pop the next tile off the route!
+//    Vector2 nextStep = activePath.remove(0);
+//    targetX = (int) nextStep.x;
+//    targetY = (int) nextStep.y;
+//
+//    // 5. Calculate visual heading
+//    if (targetY > currentY) currentHeading = Direction.NORTH;
+//    else if (targetY < currentY) currentHeading = Direction.SOUTH;
+//    else if (targetX > currentX) currentHeading = Direction.EAST;
+//    else if (targetX < currentX) currentHeading = Direction.WEST;
+//}
     public Direction getCurrentHeading() {
         return currentHeading;
+    }
+
+    public void setRoute(Route route) {
+        this.route = route;
+        this.currentStopIndex = 0;
+        this.activePath.clear();
     }
 }

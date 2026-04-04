@@ -8,4 +8,6 @@ public interface GameplayCommands {
     ActionResult buildBridgePath(List<GridPoint> path);
     ActionResult removeRoad(int x, int y);
     ActionResult spawnVehicle(int x, int y);
+    void startNewRoute(String routeName);
+    ActionResult addStopToRoute(int x, int y);
 }

@@ -6,38 +6,100 @@ import java.util.List;
 
 public class Facility extends Zone {
     private FacilityType type;
-    private CargoType outputCargo;
-    private List<CargoType> inputStorage;
-    private List<CargoType> currentOutput;
-    private int maxStorage;
-    private float productionRate;
 
-    public Facility(int id, String name, List<Tile> occupiedTiles, FacilityType type, CargoType outputCargo, int maxStorage, float productionRate) {
+    private CargoType inputCargo;
+    private CargoType outputCargo;
+
+
+    private int currentInputAmount = 20;
+    private int currentOutputAmount = 20;
+    private int maxInputStorage;
+    private int maxOutputStorage;
+
+    private float productionRate;
+    private float productionTimer = 0f;
+
+
+    public Facility(int id, String name, List<Tile> occupiedTiles, FacilityType type, CargoType inputCargo,CargoType outputCargo, int maxInputStorage,int maxOutputStorage,  float productionRate) {
         super(id, name, occupiedTiles);
         this.type = type;
         this.outputCargo = outputCargo;
-        this.maxStorage = maxStorage;
+        this.inputCargo = inputCargo;
+        this.maxInputStorage = maxInputStorage;
+        this.maxOutputStorage = maxOutputStorage;
         this.productionRate = productionRate;
-        this.inputStorage = new java.util.ArrayList<>();
-        this.currentOutput = new java.util.ArrayList<>();
     }
 
-    @Override public void update(float delta) { }
-    public void takeCargo(int amount) { }
-    public void deliverCargo(int amount) { }
-    public void produce() { }
+    @Override public void update(float delta) {
+        productionTimer += delta;
+        if(productionTimer >= productionRate){
+            produce();
+        }
+    }
+
+    public void produce() {
+        if(currentOutputAmount >= maxOutputStorage){
+            return;
+        }
+        if(inputCargo != null){
+            if(currentInputAmount <= 0){
+                return;
+            }
+            currentInputAmount--;
+        }
+        currentOutputAmount++;
+        productionTimer = 0f;
+        System.out.println(this.getName() + " produced 1 " + outputCargo.name());
+    }
+    /**
+     * Called when a truck arrives to DROP OFF raw materials.
+     * @return The actual amount accepted (in case the storage gets full halfway)
+     */
+    public int acceptDelivery(CargoType type, int amount) {
+        if(this.inputCargo == null || this.inputCargo != type){
+            return 0;
+        }
+        int availableSpace = maxInputStorage - currentInputAmount;
+        int amountAccepted = Math.min(availableSpace, amount);
+        currentInputAmount += amountAccepted;
+        return amountAccepted;
+    }
+    public int provideCargo(CargoType type,int amount) {
+        if(this.outputCargo != type){
+            return 0;
+        }
+        int amountGiven = Math.min(amount, currentOutputAmount);
+        currentOutputAmount -= amountGiven;
+        return  amountGiven;
+    }
 
 
     public FacilityType getType() { return type; }
     public void setType(FacilityType type) { this.type = type; }
     public CargoType getOutputCargo() { return outputCargo; }
+    public CargoType getInputCargo() { return inputCargo; }
     public void setOutputCargo(CargoType outputCargo) { this.outputCargo = outputCargo; }
-    public List<CargoType> getInputStorage() { return inputStorage; }
-    public void setInputStorage(List<CargoType> inputStorage) { this.inputStorage = inputStorage; }
-    public List<CargoType> getCurrentOutput() { return currentOutput; }
-    public void setCurrentOutput(List<CargoType> currentOutput) { this.currentOutput = currentOutput; }
-    public int getMaxStorage() { return maxStorage; }
-    public void setMaxStorage(int maxStorage) { this.maxStorage = maxStorage; }
+
+    public int getCurrentInputAmount() {
+        return currentInputAmount;
+    }
+
+    public int getCurrentOutputAmount() {
+        return currentOutputAmount;
+    }
+
+    public int getMaxInputStorage() {
+        return maxInputStorage;
+    }
+
+    public int getMaxOutputStorage() {
+        return maxOutputStorage;
+    }
+
+    public float getProductionTimer() {
+        return productionTimer;
+    }
+
     public float getProductionRate() { return productionRate; }
     public void setProductionRate(float productionRate) { this.productionRate = productionRate; }
 }

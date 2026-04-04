@@ -2,7 +2,11 @@ package elte.games.model.core.commands;
 
 import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Route;
+import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.enums.CargoType;
+import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.CityTile;
 import elte.games.model.core.map.FacilityTile;
 import elte.games.model.core.map.RoadTile;
@@ -16,6 +20,7 @@ public final class GameplayActionService implements GameplayCommands {
     private static final int MIN_BRIDGE_WATER_SPAN_TILES = 2;
 
     private final GameModel model;
+    private Route pendingRoute;
 
     public GameplayActionService(GameModel model) {
         this.model = model;
@@ -66,8 +71,18 @@ public final class GameplayActionService implements GameplayCommands {
             return ActionResult.fail("Traffic Jam! You cannot spawn a car on top of another car.");
         }
 
-        model.addVehicle(new Truck(x, y));
-        return ActionResult.ok("Vroom! Vehicle spawned successfully at " + x + ", " + y);
+        // Safety check: Did they actually make a route?
+        if (pendingRoute == null || pendingRoute.getStopCount() < 2) {
+            return ActionResult.fail("Error: A truck needs a route with at least 2 stops!");
+        }
+
+        Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
+        deliveryTruck.cheatFillCargo();
+        model.addVehicle(deliveryTruck);
+
+
+        pendingRoute = null;
+        return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y );
     }
 
     private ActionResult validateBridgePath(List<GridPoint> path) {
@@ -172,4 +187,32 @@ public final class GameplayActionService implements GameplayCommands {
         }
         return true;
     }
+    //assign route logic
+    public void startNewRoute(String routeName) {
+        this.pendingRoute = new Route(routeName);
+        System.out.println("Started building new route: " + routeName);
+    }
+
+    public ActionResult addStopToRoute(int x, int y) {
+        if (pendingRoute == null) {
+            return ActionResult.fail("You must click 'Assign Route' first!");
+        }
+
+        // Find the stop on the map at the clicked coordinates
+        Stop clickedStop = null;
+        for (Stop stop : model.getMap().getStops()) {
+            if (stop.getGridX() == x && stop.getGridY() == y) {
+                clickedStop = stop;
+                break;
+            }
+        }
+
+        if (clickedStop != null) {
+            pendingRoute.addStop(clickedStop);
+            return ActionResult.ok("Added " + clickedStop.getDisplayName() + " to the route.");
+        }
+
+        return ActionResult.fail("There is no Stop at this location.");
+    }
+
 }
