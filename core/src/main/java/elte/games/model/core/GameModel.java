@@ -1,6 +1,8 @@
 package elte.games.model.core;
 
+import elte.games.model.core.Economy.EconomyManager;
 import elte.games.model.core.enums.CargoType;
+import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.*;
 import elte.games.model.core.Transport.Vehicle;
@@ -23,13 +25,13 @@ public class GameModel {
 
     // 4. The Transport Network
     private final List<Vehicle> vehicles;
-    // private EconomyManager economy;
+    private EconomyManager economy;
 
     public GameModel() {
         this.time = new GameTime();
         this.forestSystem = new ForestGrowthSystem();
         this.vehicles = new ArrayList<>();
-
+        this.economy = new EconomyManager(500000L, -50000L);
         // Generate the Map
         MapGenerator generator = new MapGenerator(12345L, "simplex");
         this.map = generator.generate(80, 60);
@@ -46,7 +48,15 @@ public class GameModel {
         if (isNewDay) {
             forestSystem.update(this.map);
             System.out.println("New day! " + time.getFormattedDate());
-            // TODO: economy.update();
+            long totalMaintenance = 500L; // Hardcoded placeholder until vehicles are added
+
+            // Deduct the expense. The method returns false if bankruptcy is reached!
+            boolean isSolvent = economy.deductExpense(totalMaintenance, TransactionType.MAINTENANCE);
+
+            if (!isSolvent) {
+                System.out.println("BANKRUPTCY TRIGGERED!");
+                // TODO: Tell the HUD to show the Game Over screen
+            }
         }
 
         // 3. Move the vehicles continuously every frame
@@ -62,6 +72,7 @@ public class GameModel {
     // --- GETTERS ---
     public Map getMap() { return map; }
     public GameTime getTime() { return time; }
+    public EconomyManager getEconomy() {return economy;}
     public List<Vehicle> getVehicles() { return vehicles; }
     public List<Vehicle> getVehiclesView() { return Collections.unmodifiableList(vehicles); }
 
