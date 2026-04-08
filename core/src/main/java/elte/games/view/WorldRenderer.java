@@ -351,7 +351,20 @@ public class WorldRenderer {
         if (tile instanceof BridgeTile) return determineBridgeTexture((BridgeTile) tile);
         if (tile instanceof RoadTile) return determineRoadTexture((RoadTile) tile);
         if (tile instanceof WaterTile) return get("water");
-        if (tile instanceof ForestTile) return get("forest_1_trees");
+        if (tile instanceof ForestTile) {
+            int count = ((ForestTile) tile).getTreeCount();
+
+            // If it's a brand new forest with 0 trees, just show dirt!
+            if (count == 0) {
+                return get("dirt");
+            }
+
+            // Dynamically grab 1, 2, 3, or 4 trees based on the count
+            Texture forestTex = get("forest_" + count + "_trees");
+
+            // Fallback just in case a texture is missing
+            return (forestTex != null) ? forestTex : get("forest_1_trees");
+        }
         if (tile instanceof CityTile) return pickCityTexture((CityTile) tile, x, y);
         if (tile instanceof FacilityTile) return pickFacilityTexture((FacilityTile) tile, x, y);
 
