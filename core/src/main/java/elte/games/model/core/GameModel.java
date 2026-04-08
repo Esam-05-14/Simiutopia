@@ -83,7 +83,8 @@ public class GameModel {
         map.updateAllRoadConnections();
     }
     public void removeForestAt(int x, int y){
-        map.setTile(x,y,new GrassTile(x,y));
+        if(map.getTile(x,y) instanceof ForestTile){
+        map.setTile(x,y,new GrassTile(x,y));}
     }
     public void addVehicle(Vehicle vehicle) {
         if (vehicle != null) {
