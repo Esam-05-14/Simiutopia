@@ -144,6 +144,10 @@ www-test/
 nbactions.xml
 nb-configuration.xml
 
+
+AGENTS.md
+PLANS.md
+
 ## OS-Specific:
 .DS_Store
 Thumbs.db
