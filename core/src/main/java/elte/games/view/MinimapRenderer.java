@@ -54,9 +54,9 @@ public class MinimapRenderer {
             }
         }
 
-        if (model.getVehicles() != null) {
+        if (model.getVehiclesView() != null) {
             shapeRenderer.setColor(Color.RED);
-            for (Vehicle v : model.getVehicles()) {
+            for (Vehicle v : model.getVehiclesView()) {
                 float vx = PADDING_X + (v.currentX * TILE_SIZE);
                 float vy = PADDING_Y + ((height - 1 - v.currentY) * TILE_SIZE);
                 shapeRenderer.rect(vx, vy, TILE_SIZE, TILE_SIZE);
