@@ -20,6 +20,14 @@ public abstract class Zone {
 
     public abstract void update(float delta);
     public List<Tile> getTiles() { return occupiedTiles; }
+    public boolean hasTileAt(int x , int y){
+        for (Tile t : occupiedTiles){
+            if (t.getGridX() == x && t.getGridY() == y){
+                return  true;
+            }
+        }
+        return false;
+    }
     public int getDemand(CargoType c) { return demands.getOrDefault(c, 0); }
 
     // Getters & Setters

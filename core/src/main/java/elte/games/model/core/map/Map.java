@@ -15,6 +15,7 @@ import java.util.List;
 
 public class Map {
     private static final float DEFAULT_ROAD_SPEED_LIMIT = 1.0f;
+    private static final int STOP_ZONE_PROXIMITY = 1;
 
     private Tile[][] tiles;
     private int width;
@@ -23,6 +24,7 @@ public class Map {
     private List<Facility> facilities = new ArrayList<>();
     private List<Stop> stops = new ArrayList<>();
     private List<Road> roads = new ArrayList<>();
+    private int nextStopId = 1;
 
 
 
@@ -30,6 +32,32 @@ public class Map {
 
     public List<Vector2> getPreviewPath() { return previewPath; }
     public void setPreviewPath(List<Vector2> path) { this.previewPath = path; }
+
+    public Facility getFacilityAt(int currentX, int currentY) {
+
+        for (Facility f : facilities){
+            if (f.hasTileAt(currentX, currentY)){
+                return  f;
+            }
+        }
+        return  null;
+    }
+
+    public static class StopPlacementResult {
+        private final boolean success;
+        private final String message;
+        private final Stop stop;
+
+        public StopPlacementResult(boolean success, String message, Stop stop) {
+            this.success = success;
+            this.message = message;
+            this.stop = stop;
+        }
+
+        public boolean isSuccess() { return success; }
+        public String getMessage() { return message; }
+        public Stop getStop() { return stop; }
+    }
 
     public Tile getTile(int x, int y) {
         if (!isInBounds(x, y)) {
@@ -39,6 +67,7 @@ public class Map {
     }
     public void setTile(int x, int y, Tile tile) {
         if (isInBounds(x, y)) {
+
             tiles[y][x] = tile;
         }
     }
@@ -81,47 +110,65 @@ public class Map {
         addRoadByCoordinates(t.getGridX(), t.getGridY());
     }
 
-    // New method for InputHandler to use grid coordinates directly
     public void addRoadByCoordinates(int x, int y) {
         if (!isInBounds(x, y)) return;
-
         Tile currentTile = getTile(x, y);
 
-        if (currentTile == null) return;
-        if (currentTile instanceof RoadTile) return;
-        if (!currentTile.isBuildable()) return;
+        if (currentTile instanceof CityTile || currentTile instanceof FacilityTile) return;
 
-        RoadTile newRoad = new RoadTile(x, y, 50.0f);
+        if (currentTile instanceof RoadTile) return;
+
+        RoadTile newRoad;
+        if (currentTile instanceof WaterTile) {
+            newRoad = new BridgeTile(x, y); // Span the water!
+        } else {
+            newRoad = new RoadTile(x, y);   // Pave the grass!
+        }
+
         tiles[y][x] = newRoad;
 
-        // Update the visual connections for rendering
-        updateRoadConnections(x, y);
+        if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.SOUTH);
+            ((RoadTile) getTile(x, y - 1)).getConnections().add(Direction.NORTH);
+        }
+        if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.NORTH);
+            ((RoadTile) getTile(x, y + 1)).getConnections().add(Direction.SOUTH);
+        }
+        if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.WEST);
+            ((RoadTile) getTile(x + 1, y)).getConnections().add(Direction.EAST);
+        }
+        if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
+            newRoad.getConnections().add(Direction.EAST);
+            ((RoadTile) getTile(x - 1, y)).getConnections().add(Direction.WEST);
+        }
     }
 
     public void removeRoadByCoordinates(int x, int y) {
         if (!isInBounds(x, y)) return;
-
         Tile currentTile = getTile(x, y);
 
-        // Only proceed if the tile we clicked is actually a road
         if (currentTile instanceof RoadTile) {
 
-            // 1. Break the graph connections with the neighbors!
             if (isInBounds(x, y - 1) && getTile(x, y - 1) instanceof RoadTile) {
-                ((RoadTile) getTile(x, y - 1)).getConnections().remove(Direction.SOUTH);
+                ((RoadTile) getTile(x, y - 1)).getConnections().remove(Direction.NORTH);
             }
             if (isInBounds(x, y + 1) && getTile(x, y + 1) instanceof RoadTile) {
-                ((RoadTile) getTile(x, y + 1)).getConnections().remove(Direction.NORTH);
+                ((RoadTile) getTile(x, y + 1)).getConnections().remove(Direction.SOUTH);
             }
             if (isInBounds(x + 1, y) && getTile(x + 1, y) instanceof RoadTile) {
-                ((RoadTile) getTile(x + 1, y)).getConnections().remove(Direction.WEST);
+                ((RoadTile) getTile(x + 1, y)).getConnections().remove(Direction.EAST);
             }
             if (isInBounds(x - 1, y) && getTile(x - 1, y) instanceof RoadTile) {
-                ((RoadTile) getTile(x - 1, y)).getConnections().remove(Direction.EAST);
+                ((RoadTile) getTile(x - 1, y)).getConnections().remove(Direction.WEST);
             }
 
-            // 2. Remove the road and replace it with a fresh GrassTile
-            tiles[y][x] = new GrassTile(x, y);
+            if (currentTile instanceof BridgeTile) {
+                tiles[y][x] = new WaterTile(x, y, false);
+            } else {
+                tiles[y][x] = new GrassTile(x, y); // Restores the grass
+            }
         }
     }
 
@@ -281,6 +328,71 @@ public class Map {
         System.out.println("Built " + type.name() + " bridge! Cost: $" + totalCost);
     }
 
+    public StopPlacementResult tryPlaceStop(int x, int y) {
+        if (!isInBounds(x, y)) {
+            return new StopPlacementResult(false, "Stop placement failed: outside map bounds.", null);
+        }
+
+        Tile tile = getTile(x, y);
+        if (!(tile instanceof RoadTile)) {
+            return new StopPlacementResult(false, "Stop placement failed: stops can only be placed on roads.", null);
+        }
+
+        if (hasStopAt(x, y)) {
+            return new StopPlacementResult(false, "Stop placement failed: this road tile already has a stop.", null);
+        }
+
+        String nearbyTargetName = findNearbyZoneName(x, y);
+        if (nearbyTargetName == null) {
+            return new StopPlacementResult(false, "Stop placement failed: stop must be next to a city or facility.", null);
+        }
+
+        if (stops == null) {
+            stops = new ArrayList<>();
+        }
+        int stopId = nextStopId++;
+        Stop stop = new Stop(stopId, x, y, "Stop " + stopId, nearbyTargetName);
+        stops.add(stop);
+        return new StopPlacementResult(true, "Stop placed successfully.", stop);
+    }
+
+    public boolean hasStopAt(int x, int y) {
+        if (stops == null || stops.isEmpty()) {
+            return false;
+        }
+        for (Stop stop : stops) {
+            if (stop.getGridX() == x && stop.getGridY() == y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String findNearbyZoneName(int x, int y) {
+        for (int dy = -STOP_ZONE_PROXIMITY; dy <= STOP_ZONE_PROXIMITY; dy++) {
+            for (int dx = -STOP_ZONE_PROXIMITY; dx <= STOP_ZONE_PROXIMITY; dx++) {
+                if (Math.abs(dx) + Math.abs(dy) > STOP_ZONE_PROXIMITY) {
+                    continue;
+                }
+
+                int nx = x + dx;
+                int ny = y + dy;
+                if (!isInBounds(nx, ny)) {
+                    continue;
+                }
+
+                Tile neighbour = getTile(nx, ny);
+                if (neighbour instanceof CityTile) {
+                    return ((CityTile) neighbour).getCity().getName();
+                }
+                if (neighbour instanceof FacilityTile) {
+                    return ((FacilityTile) neighbour).getFacility().getName();
+                }
+            }
+        }
+        return null;
+    }
+
 
 
     public Tile[][] getTiles() { return tiles; }
@@ -294,7 +406,17 @@ public class Map {
     public List<Facility> getFacilities() { return facilities; }
     public void setFacilities(List<Facility> facilities) { this.facilities = facilities; }
     public List<Stop> getStops() { return stops; }
-    public void setStops(List<Stop> stops) { this.stops = stops; }
+    public void setStops(List<Stop> stops) {
+        this.stops = stops;
+        this.nextStopId = 1;
+        if (stops != null) {
+            for (Stop stop : stops) {
+                if (stop.getId() >= nextStopId) {
+                    nextStopId = stop.getId() + 1;
+                }
+            }
+        }
+    }
     public List<Road> getRoads() { return roads; }
     public void setRoads(List<Road> roads) { this.roads = roads; }
 }

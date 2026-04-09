@@ -17,6 +17,10 @@ public class RoadTile extends Tile {
         this.connections = new HashSet<>();
     }
 
+    public RoadTile(int gridX, int gridY) {
+        this(gridX, gridY, 50.0f); // Defaults the speed limit to 50!
+    }
+
     @Override public boolean isBuildable() { return false; }
     @Override public int getBuildCost() { return 0; }
 
@@ -27,7 +31,6 @@ public class RoadTile extends Tile {
     public Set<Direction> getConnections() { return connections; }
     public void setConnections(Set<Direction> connections) { this.connections = connections; }
 
-    // --- NEW GRAPH METHODS ---
     public void addConnection(Direction dir) {
         this.connections.add(dir);
     }

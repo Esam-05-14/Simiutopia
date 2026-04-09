@@ -25,6 +25,7 @@ public class GameHUD {
     private Label moneyLabel;
     private Label dateLabel;
     private Label detailsLabel;
+    private TextButton assignStopBtn;
     private Table pauseMenuWindow;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
@@ -135,22 +136,25 @@ public class GameHUD {
         });
         bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
 
-        TextButton assignStopBtn = new TextButton("Assign Stop", skin);
+        assignStopBtn = new TextButton("Assign Stop", skin);
         assignStopBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Assign Stop activated");
+                if (inputHandler != null) {
+                    boolean enabled = inputHandler.toggleStopPlacementMode();
+                    assignStopBtn.setText(enabled ? "Stop ON" : "Assign Stop");
+                }
             }
         });
         bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
 
         TextButton assignRouteBtn = new TextButton("Assign Route", skin);
-        assignRouteBtn.addListener(new ClickListener(){
+
+        assignRouteBtn.addListener(new ClickListener() {
             @Override
-            public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Assign Route activated");
+            public void clicked(InputEvent event, float x, float y) {
+
+                inputHandler.toggleAssignRouteMode();
             }
         });
 
@@ -160,8 +164,9 @@ public class GameHUD {
         buyVehicleBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                //must be later changed by the real action required
-                System.out.println("Buy Vehicle activated");
+                if (inputHandler != null) {
+                    inputHandler.setMode(InputHandler.InputMode.SPAWN_VEHICLE, null);
+                }
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
@@ -253,13 +258,30 @@ public class GameHUD {
         }
     }
 
+    public void syncStopModeIndicator(boolean isEnabled) {
+        if (assignStopBtn != null) {
+            assignStopBtn.setText(isEnabled ? "Stop ON" : "Assign Stop");
+        }
+    }
+
     public void render() {
         stage.act(Gdx.graphics.getDeltaTime());
         stage.draw();
     }
 
-    public void update(long currentBalance, String currentDate) {
+    public void updateMoneyLabel(long currentBalance) {
         // TODO: Update the text labels on the screen
+        if (moneyLabel != null) {
+            // Formats the long into a nice comma-separated string: "$ 450,000"
+            moneyLabel.setText(String.format("$ %,d", currentBalance));
+
+            // Optional: Turn the text red if they are in debt!
+            if (currentBalance < 0) {
+                moneyLabel.setColor(com.badlogic.gdx.graphics.Color.RED);
+            } else {
+                moneyLabel.setColor(com.badlogic.gdx.graphics.Color.GREEN);
+            }
+        }
     }
 
     public void showBankruptcy() {
