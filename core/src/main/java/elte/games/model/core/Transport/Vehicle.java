@@ -161,104 +161,80 @@ private boolean checkStopAndLoad(Map map) {
     System.out.println("-----------------------------------\n");
     return false;
 }
- //old logic with no routing implementation
+
     private void pickNextDestination(Map map) {
         state = VehicleState.MOVING;
-        Tile currentTile = map.getTile(currentX, currentY);
-
-        // AAA SAFETY: If the player bulldozed the road under the truck, stop moving!
-        if (!(currentTile instanceof RoadTile)) {
+        // 1. If we don't have a route, just idle!
+        if (route == null || route.getStopCount() == 0) {
             state = VehicleState.IDLE;
+            //System.out.println("here 1");
             return;
         }
 
-        RoadTile road = (RoadTile) currentTile;
-        Set<Direction> connections = road.getConnections();
+        // 2. We need a new path!
+        if (activePath == null || activePath.isEmpty()) {
+            elte.games.model.core.Transport.Stop targetStop = route.getStop(currentStopIndex);
 
-        if (connections.isEmpty()) {
-            state = VehicleState.IDLE;
-            return; // Dead end!
-        }
+            // --- ANTI-BUG: Are we already sitting on the target? ---
+            // If yes, cross it off and immediately target the NEXT one!
+            if (currentX == targetStop.getGridX() && currentY == targetStop.getGridY()) {
+                currentStopIndex++;
+                targetStop = route.getStop(currentStopIndex);
+                System.out.println("[GPS] Already at stop. Re-routing to next stop: " + targetStop.getDisplayName());
+            }
 
-        // --- AAA SMART ROUTING LOGIC ---
-        Direction cameFrom = getOppositeDirection(currentHeading);
-        List<Direction> possibleTurns = new ArrayList<>();
+            // Calculate the actual A* Path to the target
+            activePath = RoadPathfinder.findPath(map, currentX, currentY, targetStop.getGridX(), targetStop.getGridY());
 
-        for (Direction dir : connections) {
-            // Only allow a U-Turn if it's literally a dead-end street
-            if (dir != cameFrom || connections.size() == 1) {
-                possibleTurns.add(dir);
+            // If the path is STILL empty, the road is broken or not connected!
+            if (activePath == null || activePath.isEmpty()) {
+                System.out.println("[GPS ERROR] Cannot find a connected road to " + targetStop.getDisplayName());
+                state = VehicleState.IDLE;
+                return;
             }
         }
 
-        // Pick a random valid turn at the intersection!
-        if (!possibleTurns.isEmpty()) {
-            Direction nextTurn = possibleTurns.get(random.nextInt(possibleTurns.size()));
-            currentHeading = nextTurn;
+        // 3. Pop the next tile off the path and drive to it!
+        Vector2 nextStep = activePath.remove(0);
+        targetX = (int) nextStep.x;
+        targetY = (int) nextStep.y;
 
-            // Set the exact physical target coordinate
-            if (nextTurn == Direction.NORTH) targetY++;
-            else if (nextTurn == Direction.SOUTH) targetY--;
-            else if (nextTurn == Direction.EAST) targetX++;
-            else if (nextTurn == Direction.WEST) targetX--;
-        }
+        // 4. Calculate visual truck rotation
+        if (targetY > currentY) currentHeading = Direction.NORTH;
+        else if (targetY < currentY) currentHeading = Direction.SOUTH;
+        else if (targetX > currentX) currentHeading = Direction.EAST;
+        else if (targetX < currentX) currentHeading = Direction.WEST;
     }
-
-    private Direction getOppositeDirection(Direction dir) {
-        if (dir == Direction.NORTH) return Direction.SOUTH;
-        if (dir == Direction.SOUTH) return Direction.NORTH;
-        if (dir == Direction.EAST) return Direction.WEST;
-        if (dir == Direction.WEST) return Direction.EAST;
-        return Direction.SOUTH;
-    }
-//private void pickNextDestination(Map map) {
-//    state = VehicleState.MOVING;
-//
-//    // 1. If we don't have a route, just idle! (We are waiting for the player to assign one)
-//    if (route == null || route.getStopCount() == 0) {
-//        state = VehicleState.IDLE;
-//        return;
-//    }
-//
-//    // 2. If our GPS path is empty, calculate a path to the target stop!
-//    if (activePath == null || activePath.isEmpty()) {
-//        Stop targetStop = route.getStop(currentStopIndex);
-//        if (currentX == targetStop.getGridX() && currentY == targetStop.getGridY()) {
-//            currentStopIndex++; // Cross it off the list!
-//            targetStop = route.getStop(currentStopIndex); // Look at the next stop
-//            System.out.println("[GPS] Arrived at destination! Routing to next stop: " + targetStop.getDisplayName());
-//        }
-//
-//        activePath = RoadPathfinder.findPath(map, currentX, currentY, targetStop.getGridX(), targetStop.getGridY());
-//
-//        if (activePath == null || activePath.isEmpty()) {
-//            System.out.println("GPS ERROR: No valid road to the next stop!");
-//            state = VehicleState.IDLE;
-//            return;
-//        }
-//    }
-//
-//    // 3. If it's STILL empty, the road must be broken/deleted!
-//
-//
-//    // 4. Pop the next tile off the route!
-//    Vector2 nextStep = activePath.remove(0);
-//    targetX = (int) nextStep.x;
-//    targetY = (int) nextStep.y;
-//
-//    // 5. Calculate visual heading
-//    if (targetY > currentY) currentHeading = Direction.NORTH;
-//    else if (targetY < currentY) currentHeading = Direction.SOUTH;
-//    else if (targetX > currentX) currentHeading = Direction.EAST;
-//    else if (targetX < currentX) currentHeading = Direction.WEST;
-//}
     public Direction getCurrentHeading() {
         return currentHeading;
     }
 
     public void setRoute(Route route) {
         this.route = route;
-        this.currentStopIndex = 0;
         this.activePath.clear();
+
+        if (route == null || route.getStopCount() == 0) {
+            this.currentStopIndex = 0;
+            return;
+        }
+
+        // --- NEW: Dispatch Logic (Find the nearest stop to start at!) ---
+        int bestIndex = 0;
+        int minDistance = Integer.MAX_VALUE;
+
+        for (int i = 0; i < route.getStopCount(); i++) {
+            elte.games.model.core.Transport.Stop stop = route.getStop(i);
+
+            // Calculate Manhattan distance to this stop
+            int dist = Math.abs(currentX - stop.getGridX()) + Math.abs(currentY - stop.getGridY());
+
+            if (dist < minDistance) {
+                minDistance = dist;
+                bestIndex = i;
+            }
+        }
+
+        this.currentStopIndex = bestIndex;
+        System.out.println("[Dispatch] Truck received route. Nearest starting stop is Stop #" + (bestIndex + 1));
     }
 }

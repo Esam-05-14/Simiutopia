@@ -78,6 +78,9 @@ public final class GameplayActionService implements GameplayCommands {
 
         Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
         deliveryTruck.cheatFillCargo();
+
+        deliveryTruck.setRoute(pendingRoute);
+
         model.addVehicle(deliveryTruck);
 
 
