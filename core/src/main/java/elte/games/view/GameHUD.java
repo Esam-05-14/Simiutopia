@@ -269,8 +269,19 @@ public class GameHUD {
         stage.draw();
     }
 
-    public void update(long currentBalance, String currentDate) {
+    public void updateMoneyLabel(long currentBalance) {
         // TODO: Update the text labels on the screen
+        if (moneyLabel != null) {
+            // Formats the long into a nice comma-separated string: "$ 450,000"
+            moneyLabel.setText(String.format("$ %,d", currentBalance));
+
+            // Optional: Turn the text red if they are in debt!
+            if (currentBalance < 0) {
+                moneyLabel.setColor(com.badlogic.gdx.graphics.Color.RED);
+            } else {
+                moneyLabel.setColor(com.badlogic.gdx.graphics.Color.GREEN);
+            }
+        }
     }
 
     public void showBankruptcy() {

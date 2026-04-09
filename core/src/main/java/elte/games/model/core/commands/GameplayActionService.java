@@ -6,6 +6,7 @@ import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
 import elte.games.model.core.enums.CargoType;
+import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.CityTile;
 import elte.games.model.core.map.FacilityTile;
@@ -28,10 +29,18 @@ public final class GameplayActionService implements GameplayCommands {
 
     @Override
     public ActionResult placeStop(int x, int y) {
+        long stopCost = 500L;
+
+        if (model.getEconomy().getBalance() < stopCost) {
+            return ActionResult.fail("Cannot afford stop! Need $" + stopCost);
+        }
+
         elte.games.model.core.map.Map.StopPlacementResult result = model.placeStopAt(x, y);
         if (result.isSuccess()) {
+            model.getEconomy().deductExpense(stopCost, TransactionType.BUILD_COST);
             return ActionResult.ok(result.getMessage());
         }
+
         return ActionResult.fail(result.getMessage());
     }
 
@@ -41,8 +50,21 @@ public final class GameplayActionService implements GameplayCommands {
         if (!validation.success()) {
             return validation;
         }
+
+        // 1. Calculate the cost ($100 per tile)
+        long costPerTile = 100L;
+        long totalCost = path.size() * costPerTile;
+
+        // 2. Check the bank balance!
+        if (model.getEconomy().getBalance() < totalCost) {
+            return ActionResult.fail("Not enough money! You need $" + totalCost + " to build this road.");
+        }
+
+        // 3. Deduct the money and commit the build
+        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
         commitPath(path);
-        return ActionResult.ok("Blueprint built successfully!");
+
+        return ActionResult.ok("Road built successfully for $" + totalCost + ".");
     }
 
     @Override
@@ -51,8 +73,19 @@ public final class GameplayActionService implements GameplayCommands {
         if (!validation.success()) {
             return validation;
         }
+
+        // Bridges are expensive! ($1,000 per tile)
+        long costPerTile = 1000L;
+        long totalCost = path.size() * costPerTile;
+
+        if (model.getEconomy().getBalance() < totalCost) {
+            return ActionResult.fail("Insufficient funds! Bridge costs $" + totalCost + ".");
+        }
+
+        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
         commitPath(path);
-        return ActionResult.ok("Bridge built successfully.");
+
+        return ActionResult.ok("Bridge built successfully for $" + totalCost + ".");
     }
 
     @Override
@@ -75,7 +108,15 @@ public final class GameplayActionService implements GameplayCommands {
         if (pendingRoute == null || pendingRoute.getStopCount() < 2) {
             return ActionResult.fail("Error: A truck needs a route with at least 2 stops!");
         }
+        long vehicleCost = 15000L;
+        // 2. Check balance
+        if (model.getEconomy().getBalance() < vehicleCost) {
+            return ActionResult.fail("Cannot afford vehicle! Need $" + vehicleCost);
+        }
+        // 3. Deduct the money (Assuming you have a VEHICLE_PURCHASE enum, or just use BUILD_COST)
+        model.getEconomy().deductExpense(vehicleCost, TransactionType.BUILD_COST);
 
+        // 4. Actually spawn the truck
         Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
         deliveryTruck.cheatFillCargo();
 
@@ -84,8 +125,9 @@ public final class GameplayActionService implements GameplayCommands {
         model.addVehicle(deliveryTruck);
 
 
+
         pendingRoute = null;
-        return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y );
+        return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y+" with cost " + vehicleCost + "." );
     }
 
     private ActionResult validateBridgePath(List<GridPoint> path) {

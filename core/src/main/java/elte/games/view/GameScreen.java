@@ -66,6 +66,8 @@ public class GameScreen implements Screen {
         String currentTimeText = model.getTime().getFormattedDate();
         hud.updateDateLabel(currentTimeText);
         hud.syncStopModeIndicator(inputHandler.isStopPlacementModeEnabled());
+        long currentBalance = model.getEconomy().getBalance();
+        hud.updateMoneyLabel(currentBalance);
 
         // 3. Clear Screen
         Gdx.gl.glClearColor(0.1f, 0.1f, 0.15f, 1);
