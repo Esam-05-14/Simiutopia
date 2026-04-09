@@ -39,7 +39,7 @@ public class GameModel {
     public void update(float scaledDelta) {
         // 1. Advance the game time
         boolean isNewDay = time.advanceTime(scaledDelta);
-        
+
         // 2. Handle Daily Events (Forest growth, Economy, etc.)
         if (isNewDay) {
             forestSystem.update(this.map);

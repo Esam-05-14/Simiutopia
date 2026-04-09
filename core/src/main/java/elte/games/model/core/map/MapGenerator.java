@@ -89,6 +89,16 @@ public class MapGenerator {
             for (int x = 0; x < width; x++) {
                 double raw = elevationNoise.eval(x * NOISE_FREQUENCY, y * NOISE_FREQUENCY);
                 float  h   = (float)(raw + 1.0) / 2.0f;
+
+                // --- THE COASTAL RING FIX ---
+                float nx   = (float) x / width  * 2 - 1;
+                float ny   = (float) y / height * 2 - 1;
+                float edge = Math.max(Math.abs(nx), Math.abs(ny));
+
+                if (edge > 0.40f && edge <= 0.55f) {
+                    h += 0.25f;
+                }
+
                 h *= islandFade(x, y, width, height);
 
                 if (h < WATER_THRESHOLD) {
@@ -388,7 +398,7 @@ public class MapGenerator {
                 int nx = cx + ddx[d], ny = cy + ddy[d];
                 if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
                 if (visited[ny * width + nx]) continue;
-                float newG = g[cy][cx] + moveCost(tiles[ny][nx]);
+                float newG = g[cy][cx] + moveCost(tiles, nx, ny, width, height);
                 if (newG < g[ny][nx]) {
                     g[ny][nx]       = newG;
                     parentX[ny][nx] = cx;
@@ -399,12 +409,26 @@ public class MapGenerator {
         }
     }
 
-    private float moveCost(Tile t) {
-        if (t instanceof RoadTile)   return 0.5f;
-        if (t instanceof GrassTile)  return 1.0f;
-        if (t instanceof ForestTile) return 3.0f;
+    private float moveCost(Tile[][] tiles, int x, int y, int w, int h) {
+        Tile t = tiles[y][x];
+
+        if (t instanceof RoadTile) return 0.01f;
+
+        if (t instanceof GrassTile || t instanceof ForestTile) {
+            boolean nearRoad = false;
+            if (x > 0 && tiles[y][x-1] instanceof RoadTile) nearRoad = true;
+            if (x < w - 1 && tiles[y][x+1] instanceof RoadTile) nearRoad = true;
+            if (y > 0 && tiles[y-1][x] instanceof RoadTile) nearRoad = true;
+            if (y < h - 1 && tiles[y+1][x] instanceof RoadTile) nearRoad = true;
+
+            float baseCost = (t instanceof GrassTile) ? 1.0f : 3.0f;
+            if (nearRoad) return baseCost + 15.0f;
+
+            return baseCost;
+        }
+
         if (t instanceof WaterTile)  return 1000f;
-        return 500f; // city/facility — go around
+        return 5000f; // city/facility — go around
     }
 
     // =========================================================================
