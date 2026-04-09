@@ -4,17 +4,6 @@ import elte.games.model.core.enums.*;
 
 import java.util.*;
 
-/**
- * MapGenerator — procedural map generation pipeline:
- *
- *  Step 1 — Elevation noise   → land vs water
- *  Step 2 — CA smoothing      → proper lakes from noisy specks
- *  Step 3 — River carving     → connects lakes with winding rivers
- *  Step 4 — Moisture noise    → small scattered forest patches on grass
- *  Step 5 — Place cities and facilities
- *  Step 5b— Forest buffer     → clear forest within 6 tiles of any zone
- *  Step 6 — Road network      → Prim's MST + A* per connection
- */
 public class MapGenerator {
 
     // ── Terrain ───────────────────────────────────────────────────────────────
@@ -22,9 +11,9 @@ public class MapGenerator {
     private static final float NOISE_FREQUENCY  = 0.045f;
 
     // ── Forest ────────────────────────────────────────────────────────────────
-    private static final float FOREST_THRESHOLD       = 0.72f;  // high = less forest
-    private static final float FOREST_NOISE_FREQUENCY = 0.10f;  // high = smaller patches
-    private static final int   FOREST_CITY_BUFFER     = 6;      // clear forest near zones
+    private static final float FOREST_THRESHOLD       = 0.72f;
+    private static final float FOREST_NOISE_FREQUENCY = 0.10f;
+    private static final int   FOREST_CITY_BUFFER     = 6;
 
     // ── Water smoothing ───────────────────────────────────────────────────────
     private static final int CA_PASSES = 3;
@@ -46,6 +35,7 @@ public class MapGenerator {
         "Oakvale", "Ironhold", "Riverside", "Meadowbrook", "Stonebridge", "Harborton"
     };
 
+    // --- KEPT FROM MAIN: New Supply Chain Arrays ---
     private static final FacilityType[] FAC_TYPES = {
         FacilityType.FARM, FacilityType.PAPER_FACTORY,
         FacilityType.IRON_MINE,  FacilityType.STEEL_FACTORY,
@@ -54,7 +44,7 @@ public class MapGenerator {
     private static final CargoType[] FAC_OUTPUTS = {
         CargoType.TIN_PAPER,        CargoType.PROCESSED_PAPER,
         CargoType.IRON,             CargoType.STEEL,
-        CargoType.WOOD,            CargoType.FURNITURE
+        CargoType.WOOD,             CargoType.FURNITURE
     };
     private static final String[] FAC_NAMES = {
         "Paper Crop Farm",  "Paper Plant A",
@@ -62,7 +52,6 @@ public class MapGenerator {
         "Lumber Camp A",    "Furniture Factory A"
     };
 
-    // ── Fields ────────────────────────────────────────────────────────────────
     private long   seed;
     private String algorithm;
     private Random random;
@@ -73,25 +62,20 @@ public class MapGenerator {
         this.random    = new Random(seed);
     }
 
-    // =========================================================================
-    //  PUBLIC ENTRY POINT
-    // =========================================================================
     public Map generate(int width, int height) {
         random = new Random(seed);
 
         OpenSimplexNoise elevationNoise = new OpenSimplexNoise(seed);
         OpenSimplexNoise moistureNoise  = new OpenSimplexNoise(seed + 99991L);
 
-        // tiles[y][x] — row-major to match Map.getTile(x, y)
         Tile[][] tiles = new Tile[height][width];
 
-        // Step 1: elevation → land vs water
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 double raw = elevationNoise.eval(x * NOISE_FREQUENCY, y * NOISE_FREQUENCY);
                 float  h   = (float)(raw + 1.0) / 2.0f;
 
-                // --- THE COASTAL RING FIX ---
+                // --- KEPT FROM YOUR BRANCH: The Coastal Ring Fix ---
                 float nx   = (float) x / width  * 2 - 1;
                 float ny   = (float) y / height * 2 - 1;
                 float edge = Math.max(Math.abs(nx), Math.abs(ny));
@@ -110,13 +94,9 @@ public class MapGenerator {
             }
         }
 
-        // Step 2: smooth water into proper lakes
         tiles = smoothWater(tiles, width, height);
-
-        // Step 3: carve rivers
         carveRivers(tiles, width, height);
 
-        // Step 4: forests — small scattered patches on grass only
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 if (!(tiles[y][x] instanceof GrassTile)) continue;
@@ -133,14 +113,10 @@ public class MapGenerator {
             }
         }
 
-        // Step 5: place cities and facilities
         List<City>     cities     = placeCities(tiles, width, height);
         List<Facility> facilities = placeFacilities(tiles, width, height, cities);
 
-        // Step 5b: clear forest near every zone
         clearForestBuffer(tiles, width, height, cities, facilities);
-
-        // Step 6: road network
         buildRoadNetwork(tiles, width, height, cities, facilities);
 
         Map map = new Map();
@@ -155,9 +131,6 @@ public class MapGenerator {
         return map;
     }
 
-    // =========================================================================
-    //  STEP 2 — CA WATER SMOOTHING
-    // =========================================================================
     private Tile[][] smoothWater(Tile[][] tiles, int width, int height) {
         for (int pass = 0; pass < CA_PASSES; pass++) {
             Tile[][] next = new Tile[height][width];
@@ -187,9 +160,6 @@ public class MapGenerator {
         return count;
     }
 
-    // =========================================================================
-    //  STEP 3 — RIVER CARVING
-    // =========================================================================
     private void carveRivers(Tile[][] tiles, int width, int height) {
         int[] dx = {0, 1, 0, -1};
         int[] dy = {-1, 0, 1, 0};
@@ -217,9 +187,6 @@ public class MapGenerator {
         }
     }
 
-    // =========================================================================
-    //  STEP 5a — CITY PLACEMENT
-    // =========================================================================
     private List<City> placeCities(Tile[][] tiles, int width, int height) {
         List<City>  cities        = new ArrayList<>();
         List<int[]> placedCorners = new ArrayList<>();
@@ -254,64 +221,11 @@ public class MapGenerator {
         return cities;
     }
 
-    // =========================================================================
-    //  STEP 5b — FACILITY PLACEMENT
-    // =========================================================================
-//    private List<Facility> placeFacilities(Tile[][] tiles, int width, int height,
-//                                           List<City> cities) {
-//        List<Facility> facilities    = new ArrayList<>();
-//        List<int[]>    placedCorners = new ArrayList<>();
-//
-//        for (City c : cities) {
-//            if (!c.getTiles().isEmpty()) {
-//                Tile t = c.getTiles().get(0);
-//                placedCorners.add(new int[]{t.getGridX(), t.getGridY()});
-//            }
-//        }
-//
-//        int id = 1, typeIndex = 0;
-//
-//        int facMinX = (int)(width  * 0.15f);
-//        int facMinY = (int)(height * 0.15f);
-//        int facMaxX = (int)(width  * 0.85f) - FACILITY_SIZE;
-//        int facMaxY = (int)(height * 0.85f) - FACILITY_SIZE;
-//
-//        for (int attempt = 0; attempt < 3000 && facilities.size() < NUM_FACILITIES; attempt++) {
-//            int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
-//            int fy = facMinY + random.nextInt(Math.max(1, facMaxY - facMinY));
-//            if (!blockIsAllGrass(tiles, fx, fy, FACILITY_SIZE))    continue;
-//            if (tooClose(fx, fy, placedCorners, FACILITY_SPACING)) continue;
-//
-//            int          ti = typeIndex % FAC_TYPES.length;
-//            FacilityType ft = FAC_TYPES[ti];
-//            CargoType    coIn = null;
-//            CargoType    coOut = FAC_OUTPUTS[ti];
-//            String       fn = FAC_NAMES[ti];
-//            if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
-//            else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
-//            else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
-//            typeIndex++;
-//
-//            List<Tile> facTiles = new ArrayList<>();
-//            Facility fac = new Facility(id++, fn, facTiles, ft, coIn, coOut, 50,50,  1.0f);
-//
-//            for (int dy = 0; dy < FACILITY_SIZE; dy++) {
-//                for (int ddx = 0; ddx < FACILITY_SIZE; ddx++) {
-//                    FacilityTile fft = new FacilityTile(fx + ddx, fy + dy, fac);
-//                    tiles[fy + dy][fx + ddx] = fft;
-//                    facTiles.add(fft);
-//                }
-//            }
-//            facilities.add(fac);
-//            placedCorners.add(new int[]{fx, fy});
-//        }
-//        return facilities;
-//    }
+    // --- KEPT FROM MAIN: New Paired Facility Logic ---
     private List<Facility> placeFacilities(Tile[][] tiles, int width, int height, List<City> cities) {
         List<Facility> facilities    = new ArrayList<>();
         List<int[]>    placedCorners = new ArrayList<>();
 
-        // Keep track of cities to avoid bulldozing them
         for (City c : cities) {
             if (!c.getTiles().isEmpty()) {
                 Tile t = c.getTiles().get(0);
@@ -325,12 +239,7 @@ public class MapGenerator {
         int facMaxX = (int)(width  * 0.85f) - FACILITY_SIZE;
         int facMaxY = (int)(height * 0.85f) - FACILITY_SIZE;
 
-        // --- NEW LOGIC: We loop by 2! We spawn the Raw Producer and its Factory as a pair. ---
         for (int typeIndex = 0; typeIndex < NUM_FACILITIES && typeIndex < FAC_TYPES.length; typeIndex += 2) {
-
-            // ==========================================
-            // 1. PLACE RAW MATERIAL PRODUCER (Farms/Mines)
-            // ==========================================
             int rawX = -1, rawY = -1;
             for (int attempt = 0; attempt < 3000; attempt++) {
                 int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
@@ -343,7 +252,6 @@ public class MapGenerator {
                 break;
             }
 
-            // If we successfully found a spot, build it!
             if (rawX != -1) {
                 FacilityType ft = FAC_TYPES[typeIndex];
                 CargoType    coOut = FAC_OUTPUTS[typeIndex];
@@ -363,13 +271,9 @@ public class MapGenerator {
                 placedCorners.add(new int[]{rawX, rawY});
             }
 
-            // ==========================================
-            // 2. PLACE MATCHING FACTORY NEARBY!
-            // ==========================================
             if (rawX != -1 && (typeIndex + 1) < FAC_TYPES.length) {
                 int factX = -1, factY = -1;
 
-                // Try to place it 10 to 25 tiles away from the raw material to create an "Industrial Zone"
                 for (int attempt = 0; attempt < 3000; attempt++) {
                     int offsetX = (random.nextBoolean() ? 1 : -1) * (10 + random.nextInt(15));
                     int offsetY = (random.nextBoolean() ? 1 : -1) * (10 + random.nextInt(15));
@@ -384,7 +288,6 @@ public class MapGenerator {
                     break;
                 }
 
-                // Fallback: If the area around the farm/mine is covered in water, just put it anywhere valid
                 if (factX == -1) {
                     for (int attempt = 0; attempt < 3000; attempt++) {
                         int fx = facMinX + random.nextInt(Math.max(1, facMaxX - facMinX));
@@ -396,14 +299,12 @@ public class MapGenerator {
                     }
                 }
 
-                // If we successfully found a spot, build the factory!
                 if (factX != -1) {
                     FacilityType ft = FAC_TYPES[typeIndex + 1];
                     CargoType    coOut = FAC_OUTPUTS[typeIndex + 1];
                     CargoType    coIn = null;
                     String       fn = FAC_NAMES[typeIndex + 1];
 
-                    // Assign proper inputs
                     if (ft == FacilityType.PAPER_FACTORY) coIn = CargoType.TIN_PAPER;
                     else if (ft == FacilityType.STEEL_FACTORY) coIn = CargoType.IRON;
                     else if (ft == FacilityType.WOOD_FACTORY) coIn = CargoType.WOOD;
@@ -425,10 +326,7 @@ public class MapGenerator {
         }
         return facilities;
     }
-    // =========================================================================
-    //  STEP 5c — FOREST BUFFER
-    //  Wipe forest within FOREST_CITY_BUFFER tiles of any city or facility tile.
-    // =========================================================================
+
     private void clearForestBuffer(Tile[][] tiles, int width, int height,
                                    List<City> cities, List<Facility> facilities) {
         List<int[]> zonePositions = new ArrayList<>();
@@ -447,9 +345,6 @@ public class MapGenerator {
         }
     }
 
-    // =========================================================================
-    //  STEP 6 — ROAD NETWORK  (Prim's MST + A*)
-    // =========================================================================
     private void buildRoadNetwork(Tile[][] tiles, int width, int height,
                                   List<City> cities, List<Facility> facilities) {
         List<int[]> nodes = new ArrayList<>();
@@ -520,7 +415,10 @@ public class MapGenerator {
                 int nx = cx + ddx[d], ny = cy + ddy[d];
                 if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
                 if (visited[ny * width + nx]) continue;
+
+                // --- KEPT FROM YOUR BRANCH: Calling the advanced moveCost ---
                 float newG = g[cy][cx] + moveCost(tiles, nx, ny, width, height);
+
                 if (newG < g[ny][nx]) {
                     g[ny][nx]       = newG;
                     parentX[ny][nx] = cx;
@@ -531,6 +429,7 @@ public class MapGenerator {
         }
     }
 
+    // --- KEPT FROM YOUR BRANCH: Anti-Parallel Road Pathfinding Math ---
     private float moveCost(Tile[][] tiles, int x, int y, int w, int h) {
         Tile t = tiles[y][x];
 
@@ -553,9 +452,6 @@ public class MapGenerator {
         return 5000f; // city/facility — go around
     }
 
-    // =========================================================================
-    //  HELPERS
-    // =========================================================================
     private float islandFade(int x, int y, int width, int height) {
         float nx   = (float) x / width  * 2 - 1;
         float ny   = (float) y / height * 2 - 1;
