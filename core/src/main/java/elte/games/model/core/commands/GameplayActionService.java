@@ -275,4 +275,24 @@ public final class GameplayActionService implements GameplayCommands {
         return ActionResult.ok("Route '" + routeName + "' created with " + stops.size() + " stops.");
     }
 
+    @Override
+    public String getPendingRouteSummary() {
+        if (pendingRoute == null || pendingRoute.getStopCount() == 0) {
+            return null;
+        }
+        int count = pendingRoute.getStopCount();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            Stop s = pendingRoute.getStop(i);
+            String name = s.getDisplayName();
+            if (name.length() > 12) {
+                name = name.substring(0, 9) + "...";
+            }
+            if (i > 0) sb.append(" > ");
+            sb.append(name);
+        }
+        sb.append(" (").append(count).append(" stops)");
+        return sb.toString();
+    }
+
 }

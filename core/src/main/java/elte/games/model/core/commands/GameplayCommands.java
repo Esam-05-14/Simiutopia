@@ -14,4 +14,5 @@ public interface GameplayCommands {
     ActionResult addStopToRoute(int x, int y);
     List<Stop> getAvailableStops();
     ActionResult createRouteFromStops(String routeName, List<Stop> stops);
+    String getPendingRouteSummary();
 }

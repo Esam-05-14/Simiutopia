@@ -430,6 +430,14 @@ public class GameHUD {
         }
     }
 
+    public void updateRouteInfo(String routeSummary) {
+        if (detailsLabel == null) return;
+        String routeLine = (routeSummary == null)
+            ? "Pending Route: None"
+            : "Pending Route:\n" + routeSummary;
+        detailsLabel.setText("Details:\nVehicles: 0\nMaintenance: $0\nProfit: $0\n" + routeLine);
+    }
+
     public void render() {
         stage.act(Gdx.graphics.getDeltaTime());
         stage.draw();

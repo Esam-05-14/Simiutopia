@@ -304,6 +304,10 @@ public class InputHandler extends InputAdapter {
         return gameplayCommands.createRouteFromStops(routeName, stops);
     }
 
+    public String getPendingRouteSummary() {
+        return gameplayCommands.getPendingRouteSummary();
+    }
+
     public void toggleAssignRouteMode() {
         if (currentMode == InputMode.ASSIGN_ROUTE) {
             setMode(InputMode.CAMERA_DRAG, null);
