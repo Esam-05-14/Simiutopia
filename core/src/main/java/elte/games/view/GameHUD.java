@@ -11,8 +11,12 @@ import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
+import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.GameSpeed;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameHUD {
     private Stage stage;
@@ -27,6 +31,7 @@ public class GameHUD {
     private Label detailsLabel;
     private TextButton assignStopBtn;
     private Table pauseMenuWindow;
+    private Table routeDialog;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
@@ -153,8 +158,7 @@ public class GameHUD {
         assignRouteBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-
-                inputHandler.toggleAssignRouteMode();
+                showRouteAssignmentDialog();
             }
         });
 
@@ -246,6 +250,168 @@ public class GameHUD {
         pauseMenuWindow.setVisible(false); // Hide it until the player presses Escape!
 
         stage.addActor(pauseMenuWindow);
+    }
+
+    private void showRouteAssignmentDialog() {
+        // Remove any existing dialog first
+        hideRouteAssignmentDialog();
+
+        List<Stop> availableStops = inputHandler.getAvailableStops();
+
+        // Full-screen transparent blocker to capture clicks outside the popup
+        routeDialog = new Table();
+        routeDialog.setFillParent(true);
+        routeDialog.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+        routeDialog.addListener(new ClickListener() {
+            // Intentionally empty — absorbs clicks behind the popup
+        });
+
+        // Centered fixed-size popup window
+        Table popup = new Table(skin);
+        popup.setBackground("default-window");
+        popup.pad(20);
+
+        Table content = new Table();
+        Label titleLabel = new Label("Assign Route", skin);
+        titleLabel.setColor(Color.WHITE);
+        content.add(titleLabel).padBottom(15).row();
+
+        if (availableStops == null || availableStops.isEmpty()) {
+            Label emptyLabel = new Label("No stops placed yet.\nPlace stops on the map first.", skin);
+            content.add(emptyLabel).padBottom(15).row();
+
+            TextButton closeBtn = new TextButton("Close", skin);
+            closeBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    hideRouteAssignmentDialog();
+                }
+            });
+            content.add(closeBtn).width(150).height(40);
+        } else {
+            Label instructionLabel = new Label("Click stops to add them to the route in order:", skin);
+            content.add(instructionLabel).padBottom(10).row();
+
+            // Two-panel layout: available stops (left) and selected route (right)
+            Table panels = new Table();
+
+            // Left panel: available stops
+            Table leftPanel = new Table();
+            Label availableLabel = new Label("Available Stops", skin);
+            leftPanel.add(availableLabel).padBottom(5).row();
+
+            Table availableList = new Table();
+            ScrollPane availableScroll = new ScrollPane(availableList, skin);
+            availableScroll.setFadeScrollBars(false);
+            leftPanel.add(availableScroll).width(200).height(250);
+
+            // Right panel: selected route order
+            Table rightPanel = new Table();
+            Label selectedLabel = new Label("Route Order", skin);
+            rightPanel.add(selectedLabel).padBottom(5).row();
+
+            Table selectedList = new Table();
+            ScrollPane selectedScroll = new ScrollPane(selectedList, skin);
+            selectedScroll.setFadeScrollBars(false);
+            rightPanel.add(selectedScroll).width(200).height(250);
+
+            panels.add(leftPanel).padRight(15);
+            panels.add(rightPanel);
+            content.add(panels).padBottom(15).row();
+
+            // Feedback label for validation messages
+            Label feedbackLabel = new Label("", skin);
+            feedbackLabel.setColor(Color.RED);
+            content.add(feedbackLabel).padBottom(10).row();
+
+            // Shared mutable state for the dialog
+            List<Stop> selectedStops = new ArrayList<>();
+
+            // Initial population
+            refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+
+            // Buttons
+            Table buttonRow = new Table();
+            TextButton confirmBtn = new TextButton("Confirm", skin);
+            TextButton cancelBtn = new TextButton("Cancel", skin);
+
+            confirmBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    if (selectedStops.size() < 2) {
+                        feedbackLabel.setText("Add at least 2 stops to the route!");
+                        return;
+                    }
+                    String routeName = "Route " + System.currentTimeMillis() % 1000;
+                    inputHandler.createRouteFromStops(routeName, selectedStops);
+                    hideRouteAssignmentDialog();
+                }
+            });
+
+            cancelBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    hideRouteAssignmentDialog();
+                }
+            });
+
+            buttonRow.add(confirmBtn).width(150).height(40).padRight(10);
+            buttonRow.add(cancelBtn).width(150).height(40);
+            content.add(buttonRow);
+        }
+
+        popup.add(content);
+        routeDialog.add(popup);
+        stage.addActor(routeDialog);
+    }
+
+    private void hideRouteAssignmentDialog() {
+        if (routeDialog != null) {
+            routeDialog.remove();
+            routeDialog = null;
+        }
+    }
+
+    private void refreshLists(List<Stop> availableStops, List<Stop> selectedStops,
+                              Table availableList, Table selectedList, Label feedbackLabel) {
+        // Rebuild available list
+        availableList.clear();
+        for (Stop stop : availableStops) {
+            String label = stop.getDisplayName();
+            if (stop.getNearbyTargetName() != null && !stop.getNearbyTargetName().isEmpty()) {
+                label += " (" + stop.getNearbyTargetName() + ")";
+            }
+            TextButton addBtn = new TextButton("+ " + label, skin);
+            addBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    selectedStops.add(stop);
+                    refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+                }
+            });
+            availableList.add(addBtn).left().fillX().padBottom(3).row();
+        }
+
+        // Rebuild selected list
+        selectedList.clear();
+        for (int i = 0; i < selectedStops.size(); i++) {
+            Stop s = selectedStops.get(i);
+            String text = (i + 1) + ". " + s.getDisplayName();
+            TextButton removeBtn = new TextButton(text + "  [x]", skin);
+            final int index = i;
+            removeBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    selectedStops.remove(index);
+                    refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+                }
+            });
+            selectedList.add(removeBtn).left().fillX().padBottom(3).row();
+        }
+        if (selectedStops.isEmpty()) {
+            selectedList.add(new Label("(empty)", skin)).left();
+        }
+        feedbackLabel.setText("");
     }
 
     public void togglePauseMenu(){

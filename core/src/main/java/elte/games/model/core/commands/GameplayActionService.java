@@ -260,4 +260,19 @@ public final class GameplayActionService implements GameplayCommands {
         return ActionResult.fail("There is no Stop at this location.");
     }
 
+    @Override
+    public List<Stop> getAvailableStops() {
+        return model.getMap().getStops();
+    }
+
+    @Override
+    public ActionResult createRouteFromStops(String routeName, List<Stop> stops) {
+        this.pendingRoute = new Route(routeName);
+        for (Stop s : stops) {
+            pendingRoute.addStop(s);
+        }
+        System.out.println("Route '" + routeName + "' created with " + stops.size() + " stops.");
+        return ActionResult.ok("Route '" + routeName + "' created with " + stops.size() + " stops.");
+    }
+
 }

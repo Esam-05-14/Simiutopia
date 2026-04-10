@@ -1,5 +1,7 @@
 package elte.games.model.core.commands;
 
+import elte.games.model.core.Transport.Stop;
+
 import java.util.List;
 
 public interface GameplayCommands {
@@ -10,4 +12,6 @@ public interface GameplayCommands {
     ActionResult spawnVehicle(int x, int y);
     void startNewRoute(String routeName);
     ActionResult addStopToRoute(int x, int y);
+    List<Stop> getAvailableStops();
+    ActionResult createRouteFromStops(String routeName, List<Stop> stops);
 }

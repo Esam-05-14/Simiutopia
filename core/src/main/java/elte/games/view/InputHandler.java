@@ -6,6 +6,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.commands.ActionResult;
 import elte.games.model.core.commands.GameplayCommands;
 import elte.games.model.core.commands.GridPoint;
@@ -293,6 +294,14 @@ public class InputHandler extends InputAdapter {
         }
 
         model.getMap().setPreviewPath(path);
+    }
+
+    public List<Stop> getAvailableStops() {
+        return gameplayCommands.getAvailableStops();
+    }
+
+    public ActionResult createRouteFromStops(String routeName, List<Stop> stops) {
+        return gameplayCommands.createRouteFromStops(routeName, stops);
     }
 
     public void toggleAssignRouteMode() {
