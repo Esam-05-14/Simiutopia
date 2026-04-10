@@ -5,9 +5,11 @@ import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.CargoType;
 import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
+import elte.games.model.core.map.BridgeTile;
 import elte.games.model.core.map.CityTile;
 import elte.games.model.core.map.FacilityTile;
 import elte.games.model.core.map.RoadTile;
@@ -68,24 +70,42 @@ public final class GameplayActionService implements GameplayCommands {
     }
 
     @Override
-    public ActionResult buildBridgePath(List<GridPoint> path) {
-        ActionResult validation = validateBridgePath(path);
+    public ActionResult buildBridgePath(List<GridPoint> path, BridgeType type) {
+        if (type == null) {
+            return ActionResult.fail("Bridge placement failed: no bridge type selected.");
+        }
+
+        ActionResult validation = validateBridgePath(path, type);
         if (!validation.success()) {
             return validation;
         }
 
-        // Bridges are expensive! ($1,000 per tile)
-        long costPerTile = 1000L;
+        long costPerTile = type.getCostPerTile();
         long totalCost = path.size() * costPerTile;
 
         if (model.getEconomy().getBalance() < totalCost) {
-            return ActionResult.fail("Insufficient funds! Bridge costs $" + totalCost + ".");
+            return ActionResult.fail("Insufficient funds! " + type.name() + " bridge costs $" + totalCost + ".");
         }
 
         model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
-        commitPath(path);
 
-        return ActionResult.ok("Bridge built successfully for $" + totalCost + ".");
+        // Determine orientation from the path
+        boolean isHorizontal = path.size() >= 2
+            && path.get(0).y() == path.get(path.size() - 1).y();
+
+        // Place tiles: roads on land, typed bridge tiles on water
+        elte.games.model.core.map.Map map = model.getMap();
+        for (GridPoint p : path) {
+            Tile tile = map.getTile(p.x(), p.y());
+            if (tile instanceof WaterTile) {
+                map.setTile(p.x(), p.y(), new BridgeTile(p.x(), p.y(), type, isHorizontal));
+            } else {
+                map.addRoadByCoordinates(p.x(), p.y());
+            }
+        }
+        map.updateAllRoadConnections();
+
+        return ActionResult.ok(type.name() + " bridge built for $" + totalCost + ".");
     }
 
     @Override
@@ -130,7 +150,7 @@ public final class GameplayActionService implements GameplayCommands {
         return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y+" with cost " + vehicleCost + "." );
     }
 
-    private ActionResult validateBridgePath(List<GridPoint> path) {
+    private ActionResult validateBridgePath(List<GridPoint> path, BridgeType type) {
         if (path == null || path.size() < 3) {
             return ActionResult.fail("Bridge placement failed: bridge must connect land to land across water.");
         }
@@ -182,6 +202,11 @@ public final class GameplayActionService implements GameplayCommands {
         int waterSpan = lastWaterIndex - firstWaterIndex + 1;
         if (waterSpan < MIN_BRIDGE_WATER_SPAN_TILES) {
             return ActionResult.fail("Bridge placement failed: water span is too short for a valid crossing.");
+        }
+
+        if (waterSpan > type.getMaxDistance()) {
+            return ActionResult.fail("Bridge placement failed: water span is " + waterSpan
+                + " tiles. " + type.name() + " bridges support max " + type.getMaxDistance() + ".");
         }
 
         return ActionResult.ok("Bridge path valid.");

@@ -229,7 +229,7 @@ public class InputHandler extends InputAdapter {
                 List<Vector2> finalPath = model.getMap().getPreviewPath();
                 ActionResult result;
                 if (currentMode == InputMode.BUILD_BRIDGE) {
-                    result = gameplayCommands.buildBridgePath(toGridPoints(finalPath));
+                    result = gameplayCommands.buildBridgePath(toGridPoints(finalPath), selectedBridgeType);
                 } else {
                     result = gameplayCommands.buildRoadPath(toGridPoints(finalPath));
                 }
