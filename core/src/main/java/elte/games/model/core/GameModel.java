@@ -25,6 +25,7 @@ public class GameModel {
 
     // 4. The Transport Network
     private final List<Vehicle> vehicles;
+    private List<elte.games.model.core.Transport.Route> allRoutes = new ArrayList<>();
     private EconomyManager economy;
 
     public GameModel() {
@@ -67,6 +68,22 @@ public class GameModel {
         for (Facility facility : map.getFacilities()) {
             facility.update(scaledDelta);
         }
+    }
+    public void addRoute(elte.games.model.core.Transport.Route route) {
+        allRoutes.add(route);
+    }
+
+    public List<elte.games.model.core.Transport.Route> getAllRoutes() {
+        return allRoutes;
+    }
+
+    public boolean isRouteNameTaken(String name) {
+        for (elte.games.model.core.Transport.Route r : allRoutes) {
+            if (r.getName().equalsIgnoreCase(name.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // --- GETTERS ---

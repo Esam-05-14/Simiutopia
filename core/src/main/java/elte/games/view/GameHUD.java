@@ -14,6 +14,8 @@ import elte.games.model.core.GameTime;
 import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.GameSpeed;
 
+import java.util.List;
+
 public class GameHUD {
     private Stage stage;
     private Skin skin;
@@ -26,7 +28,21 @@ public class GameHUD {
     private Label dateLabel;
     private Label detailsLabel;
     private TextButton assignStopBtn;
+    private TextButton assignRouteBtn; // Promoted to class level so the naming window can reach it!
+
     private Table pauseMenuWindow;
+
+    // Shop Window Elements
+    private Table vehicleShopWindow;
+    private SelectBox<String> classSelect;
+    private SelectBox<String> cargoSelect;
+    private SelectBox<String> levelSelect;
+    private SelectBox<String> routeSelect; // Added route dropdown
+
+    // Route Naming Window Elements
+    private Table routeNamingWindow;
+    private TextField routeNameField;
+    private Label routeErrorLabel;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
@@ -36,6 +52,8 @@ public class GameHUD {
 
         buildHUD();
         buildPauseMenu();
+        buildVehicleShop();
+        buildRouteNamingWindow();
 
         // TODO: Initialize fonts, money labels, and build menus
     }
@@ -148,25 +166,33 @@ public class GameHUD {
         });
         bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
 
-        TextButton assignRouteBtn = new TextButton("Assign Route", skin);
-
+        // --- FIXED ASSIGN ROUTE LOGIC ---
+        assignRouteBtn = new TextButton("Assign Route", skin);
         assignRouteBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-
-                inputHandler.toggleAssignRouteMode();
+                if (assignRouteBtn.getText().toString().equals("Finish Route")) {
+                    if (inputHandler != null) inputHandler.finishRouteMode();
+                    assignRouteBtn.setText("Assign Route");
+                } else {
+                    routeNamingWindow.setVisible(true); // Open custom dialog!
+                }
             }
         });
-
         bottomToolbar.add(assignRouteBtn).padRight(10).width(100).height(40);
 
+        // --- FIXED BUY VEHICLE LOGIC ---
         TextButton buyVehicleBtn = new TextButton("Buy Vehicle", skin);
         buyVehicleBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
+                // Fetch the latest routes right before opening the shop!
                 if (inputHandler != null) {
-                    inputHandler.setMode(InputHandler.InputMode.SPAWN_VEHICLE, null);
+                    List<String> routes = inputHandler.getAllRouteNames();
+                    if (routes.isEmpty()) routes.add("No Routes Available");
+                    routeSelect.setItems(routes.toArray(new String[0]));
                 }
+                vehicleShopWindow.setVisible(true);
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
@@ -183,7 +209,7 @@ public class GameHUD {
 
         rootTable.add().expandY().row(); // Add empty space to push the toolbar to the bottom
 
-        rootTable.add(bottomToolbar).fillX().bottom(); // Fill the width of the screen
+        rootTable.add(bottomToolbar).fillX().bottom(); // Fill with the width of the screen
 
         stage.addActor(rootTable);
     }
@@ -248,6 +274,143 @@ public class GameHUD {
         stage.addActor(pauseMenuWindow);
     }
 
+    private void buildVehicleShop() {
+        vehicleShopWindow = new Table(skin);
+        vehicleShopWindow.setBackground("default-window");
+        vehicleShopWindow.setSize(300, 280);
+
+        // Center the window on the screen
+        vehicleShopWindow.setPosition(
+            (Gdx.graphics.getWidth() - 300) / 2f,
+            (Gdx.graphics.getHeight() - 280) / 2f
+        );
+
+        Label title = new Label("Vehicle Dealership", skin);
+
+        // 1. Class Dropdown
+        classSelect = new SelectBox<>(skin);
+        classSelect.setItems("Truck", "Van", "Bus");
+
+        // 2. Cargo Dropdown
+        cargoSelect = new SelectBox<>(skin);
+        cargoSelect.setItems("WOOD", "IRON", "STEEL", "TIN_PAPER", "PROCESSED_PAPER", "FURNITURE");
+
+        // 3. Level Dropdown
+        levelSelect = new SelectBox<>(skin);
+        levelSelect.setItems("Level 1 (Red)", "Level 2 (Blue)");
+
+        // 4. Route Dropdown
+        routeSelect = new SelectBox<>(skin);
+
+        // Listener to hide Cargo if Bus is selected!
+        classSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                if (classSelect.getSelected().equals("Bus")) {
+                    cargoSelect.setDisabled(true);
+                } else {
+                    cargoSelect.setDisabled(false);
+                }
+            }
+        });
+
+        TextButton confirmBtn = new TextButton("Confirm & Place", skin);
+        TextButton cancelBtn = new TextButton("Cancel", skin);
+
+        confirmBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // Send ALL 4 choices to the InputHandler!
+                if (inputHandler != null) {
+                    inputHandler.prepareVehicleSpawn(
+                        classSelect.getSelected(),
+                        cargoSelect.getSelected(),
+                        levelSelect.getSelected(),
+                        routeSelect.getSelected()
+                    );
+                }
+                vehicleShopWindow.setVisible(false); // Hide window
+            }
+        });
+
+        cancelBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                vehicleShopWindow.setVisible(false);
+            }
+        });
+
+        // PERFECTED LAYOUT (Order: Title -> Class -> Cargo -> Level -> Route -> Buttons)
+        vehicleShopWindow.add(title).colspan(2).padBottom(20).row();
+
+        vehicleShopWindow.add(new Label("Type:", skin)).left().padRight(10);
+        vehicleShopWindow.add(classSelect).width(150).padBottom(10).row();
+
+        vehicleShopWindow.add(new Label("Cargo:", skin)).left().padRight(10);
+        vehicleShopWindow.add(cargoSelect).width(150).padBottom(10).row();
+
+        vehicleShopWindow.add(new Label("Level:", skin)).left().padRight(10);
+        vehicleShopWindow.add(levelSelect).width(150).padBottom(10).row();
+
+        vehicleShopWindow.add(new Label("Route:", skin)).left().padRight(10);
+        vehicleShopWindow.add(routeSelect).width(150).padBottom(20).row();
+
+        vehicleShopWindow.add(confirmBtn).padRight(10);
+        vehicleShopWindow.add(cancelBtn);
+
+        vehicleShopWindow.setVisible(false); // Hide initially
+        stage.addActor(vehicleShopWindow);
+    }
+
+    private void buildRouteNamingWindow() {
+        routeNamingWindow = new Table(skin);
+        routeNamingWindow.setBackground("default-window");
+        routeNamingWindow.setSize(300, 150);
+        routeNamingWindow.setPosition((Gdx.graphics.getWidth() - 300) / 2f, (Gdx.graphics.getHeight() - 150) / 2f);
+
+        Label title = new Label("Name Your Route:", skin);
+        routeNameField = new TextField("", skin);
+        routeErrorLabel = new Label("", skin);
+        routeErrorLabel.setColor(Color.RED); // Red error text below the box!
+
+        TextButton okBtn = new TextButton("Start Route", skin);
+        TextButton cancelBtn = new TextButton("Cancel", skin);
+
+        okBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (inputHandler != null) {
+                    String error = inputHandler.tryStartRoute(routeNameField.getText());
+                    if (error != null) {
+                        routeErrorLabel.setText(error); // Show the duplicate error!
+                    } else {
+                        routeNamingWindow.setVisible(false);
+                        routeNameField.setText("");
+                        routeErrorLabel.setText("");
+                        assignRouteBtn.setText("Finish Route"); // Update the correct button text!
+                    }
+                }
+            }
+        });
+
+        cancelBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                routeNamingWindow.setVisible(false);
+                routeErrorLabel.setText("");
+            }
+        });
+
+        routeNamingWindow.add(title).colspan(2).padBottom(10).row();
+        routeNamingWindow.add(routeNameField).colspan(2).width(200).padBottom(5).row();
+        routeNamingWindow.add(routeErrorLabel).colspan(2).padBottom(10).row();
+        routeNamingWindow.add(okBtn).padRight(10);
+        routeNamingWindow.add(cancelBtn);
+
+        routeNamingWindow.setVisible(false);
+        stage.addActor(routeNamingWindow);
+    }
+
     public void togglePauseMenu(){
         pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
     }
@@ -270,9 +433,8 @@ public class GameHUD {
     }
 
     public void updateMoneyLabel(long currentBalance) {
-        // TODO: Update the text labels on the screen
+        // Formats the long into a nice comma-separated string: "$ 450,000"
         if (moneyLabel != null) {
-            // Formats the long into a nice comma-separated string: "$ 450,000"
             moneyLabel.setText(String.format("$ %,d", currentBalance));
 
             // Optional: Turn the text red if they are in debt!

@@ -34,6 +34,12 @@ public class InputHandler extends InputAdapter {
     private Vector2 roadStartTile = null;
     private BridgeType selectedBridgeType = null;
 
+    // --- Vehicle Dealership Trackers ---
+    private String pendingVehicleClass;
+    private String pendingCargo;
+    private String pendingLevel;
+    private String pendingRouteName;
+
 
 
 
@@ -187,6 +193,44 @@ public class InputHandler extends InputAdapter {
     //  BUILDING LOGIC
     // -------------------------------------------------------------------------
 
+    // Called by the HUD to check the name
+    public String tryStartRoute(String name) {
+        if (name == null || name.trim().isEmpty()) return "Name cannot be empty!";
+        if (model.isRouteNameTaken(name)) return "That route name already exists!";
+
+        setMode(InputMode.ASSIGN_ROUTE, null);
+        gameplayCommands.startNewRoute(name.trim());
+        return null; // Return null if successful (no errors)
+    }
+
+    // Called by the HUD when turning the tool off
+    public void finishRouteMode() {
+        ActionResult result = gameplayCommands.finalizeCurrentRoute();
+        System.out.println(result.message());
+        setMode(InputMode.CAMERA_DRAG, null);
+    }
+
+    // Helps the HUD populate the Shop dropdown
+    public List<String> getAllRouteNames() {
+        List<String> names = new ArrayList<>();
+        if (model.getAllRoutes() != null) {
+            for (elte.games.model.core.Transport.Route r : model.getAllRoutes()) {
+                names.add(r.getName());
+            }
+        }
+        return names;
+    }
+
+    public void prepareVehicleSpawn(String vClass, String cargo, String level, String routeName) {
+        this.pendingVehicleClass = vClass;
+        this.pendingCargo = cargo;
+        this.pendingLevel = level;
+        this.pendingRouteName = routeName; // Save it properly!
+
+        setMode(InputMode.SPAWN_VEHICLE, null);
+        System.out.println("[Shop] Ready to spawn: " + level + " " + vClass + " carrying " + cargo + " on route " + routeName);
+    }
+
     private void handleBuildAction(int screenX, int screenY, int button) {
         if (model == null || model.getMap() == null) return;
 
@@ -208,12 +252,13 @@ public class InputHandler extends InputAdapter {
             }
 
             // --- NEW AAA TRAFFIC SPAWNER ---
-            // --- NEW AAA TRAFFIC SPAWNER ---
             if (currentMode == InputMode.SPAWN_VEHICLE) {
-                ActionResult result = gameplayCommands.spawnVehicle(x, y);
+                // Pass the saved shop choices to the service!
+                ActionResult result = gameplayCommands.spawnVehicle(x, y, pendingVehicleClass, pendingCargo, pendingLevel, pendingRouteName);
                 System.out.println(result.message());
                 return; // Stop running the rest of the method!
             }
+            // -------------------------------
             // -------------------------------
 
             // If we are NOT spawning a vehicle, do the normal road/bridge building:
@@ -295,6 +340,7 @@ public class InputHandler extends InputAdapter {
         model.getMap().setPreviewPath(path);
     }
 
+    //maybe we can delete this part?
     public void toggleAssignRouteMode() {
         if (currentMode == InputMode.ASSIGN_ROUTE) {
             setMode(InputMode.CAMERA_DRAG, null);

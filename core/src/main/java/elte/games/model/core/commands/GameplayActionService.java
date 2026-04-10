@@ -5,9 +5,13 @@ import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.Van;
+import elte.games.model.core.Transport.Bus;
+import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.enums.CargoType;
 import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
+import elte.games.model.core.enums.VanType;
 import elte.games.model.core.map.CityTile;
 import elte.games.model.core.map.FacilityTile;
 import elte.games.model.core.map.RoadTile;
@@ -94,8 +98,9 @@ public final class GameplayActionService implements GameplayCommands {
         return ActionResult.ok("Road removed.");
     }
 
+
     @Override
-    public ActionResult spawnVehicle(int x, int y) {
+    public ActionResult spawnVehicle(int x, int y, String vClass, String cargoStr, String level, String routeName) {
         if (!(model.getMap().getTile(x, y) instanceof RoadTile)) {
             return ActionResult.fail("Error: Vehicles can only be spawned on roads or bridges!");
         }
@@ -104,30 +109,89 @@ public final class GameplayActionService implements GameplayCommands {
             return ActionResult.fail("Traffic Jam! You cannot spawn a car on top of another car.");
         }
 
-        // Safety check: Did they actually make a route?
-        if (pendingRoute == null || pendingRoute.getStopCount() < 2) {
-            return ActionResult.fail("Error: A truck needs a route with at least 2 stops!");
+        // --- NEW: Find the route by name! ---
+        Route selectedRoute = null;
+        for (Route r : model.getAllRoutes()) {
+            if (r.getName().equals(routeName)) {
+                selectedRoute = r;
+                break;
+            }
         }
+
+        if (selectedRoute == null) {
+            return ActionResult.fail("Error: Could not find the selected route!");
+        }
+
         long vehicleCost = 15000L;
-        // 2. Check balance
         if (model.getEconomy().getBalance() < vehicleCost) {
             return ActionResult.fail("Cannot afford vehicle! Need $" + vehicleCost);
         }
-        // 3. Deduct the money (Assuming you have a VEHICLE_PURCHASE enum, or just use BUILD_COST)
-        model.getEconomy().deductExpense(vehicleCost, TransactionType.BUILD_COST);
 
-        // 4. Actually spawn the truck
-        Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
-        deliveryTruck.cheatFillCargo();
+        model.getEconomy().deductExpense(vehicleCost, TransactionType.VEHICLE_PURCHASE);
 
-        deliveryTruck.setRoute(pendingRoute);
+        // 1. Figure out the CargoType safely
+        CargoType selectedCargo = CargoType.PASSENGERS;
+        if (!vClass.equals("Bus")) {
+            selectedCargo = CargoType.valueOf(cargoStr);
+        }
 
-        model.addVehicle(deliveryTruck);
+        // 2. Smart Logic: Determine TruckType and VanType based on the chosen Cargo
+        TruckType tType = TruckType.PAPER_TRUCK; // Fallbacks
+        VanType vType = VanType.PAPER_VAN;
 
+        if (selectedCargo == CargoType.WOOD || selectedCargo == CargoType.FURNITURE) {
+            tType = TruckType.WOOD_TRUCK;
+            vType = VanType.WOOD_VAN;
+        } else if (selectedCargo == CargoType.IRON || selectedCargo == CargoType.STEEL) {
+            tType = TruckType.STEEL_TRUCK;
+            vType = VanType.STEEL_VAN;
+        } else if (selectedCargo == CargoType.TIN_PAPER || selectedCargo == CargoType.PROCESSED_PAPER) {
+            tType = TruckType.PAPER_TRUCK;
+            vType = VanType.PAPER_VAN;
+        }
 
+        // 3. Build the correct Vehicle
+        Vehicle newVehicle = null;
 
-        pendingRoute = null;
-        return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y+" with cost " + vehicleCost + "." );
+        if (vClass.equals("Truck")) {
+            Truck truck = new Truck(x, y, tType, selectedCargo);
+            truck.cheatFillCargo();
+            newVehicle = truck;
+        }
+        else if (vClass.equals("Van")) {
+            newVehicle = new Van(x, y, vType, selectedCargo);
+        }
+        else if (vClass.equals("Bus")) {
+            newVehicle = new Bus(x, y);
+        }
+
+        // 4. Assign the SPECIFIC route and dispatch
+        if (newVehicle != null) {
+            newVehicle.setRoute(selectedRoute); // <--- Uses the named route, not pendingRoute!
+            model.addVehicle(newVehicle);
+
+            return ActionResult.ok("Vroom! " + level + " " + vClass + " spawned on route: " + routeName);
+        }
+
+        return ActionResult.fail("Failed to build vehicle.");
+    }
+
+    // --- ADD THIS METHOD RIGHT BELOW spawnVehicle ---
+    @Override
+    public ActionResult finalizeCurrentRoute() {
+        if (pendingRoute == null) {
+            return ActionResult.fail("No route in progress.");
+        }
+
+        if (pendingRoute.getStopCount() < 2) {
+            pendingRoute = null; // Discard it! Free up the name.
+            return ActionResult.fail("Route canceled: You must select at least 2 stops.");
+        }
+
+        model.addRoute(pendingRoute);
+        String savedName = pendingRoute.getName();
+        pendingRoute = null; // Clear the clipboard
+        return ActionResult.ok("Route '" + savedName + "' saved successfully!");
     }
 
     private ActionResult validateBridgePath(List<GridPoint> path) {
