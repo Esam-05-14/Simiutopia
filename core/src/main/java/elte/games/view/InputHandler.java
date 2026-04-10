@@ -35,8 +35,11 @@ public class InputHandler extends InputAdapter {
     private Vector2 roadStartTile = null;
     private BridgeType selectedBridgeType = null;
 
-
-
+    // --- Vehicle Dealership Trackers ---
+    private String pendingVehicleClass;
+    private String pendingCargo;
+    private String pendingLevel;
+    private String pendingRouteName;
 
     // --- Isometric Math Calibration ---
     private static final float TILE_WIDTH = 132f;
@@ -208,14 +211,20 @@ public class InputHandler extends InputAdapter {
                 return;
             }
 
-            // --- NEW AAA TRAFFIC SPAWNER ---
-            // --- NEW AAA TRAFFIC SPAWNER ---
             if (currentMode == InputMode.SPAWN_VEHICLE) {
-                ActionResult result = gameplayCommands.spawnVehicle(x, y);
+                ActionResult result;
+                if (pendingVehicleClass != null) {
+                    result = gameplayCommands.spawnVehicle(x, y, pendingVehicleClass, pendingCargo, pendingLevel, pendingRouteName);
+                    pendingVehicleClass = null;
+                    pendingCargo = null;
+                    pendingLevel = null;
+                    pendingRouteName = null;
+                } else {
+                    result = gameplayCommands.spawnVehicle(x, y);
+                }
                 System.out.println(result.message());
-                return; // Stop running the rest of the method!
+                return;
             }
-            // -------------------------------
 
             // If we are NOT spawning a vehicle, do the normal road/bridge building:
             if (currentMode != InputMode.BUILD_ROAD && currentMode != InputMode.BUILD_BRIDGE) return;
@@ -296,6 +305,12 @@ public class InputHandler extends InputAdapter {
         model.getMap().setPreviewPath(path);
     }
 
+    public String validateRouteName(String name) {
+        if (name == null || name.trim().isEmpty()) return "Route name cannot be empty.";
+        if (model.isRouteNameTaken(name.trim())) return "Route name '" + name.trim() + "' is already taken.";
+        return null; // null means valid
+    }
+
     public List<Stop> getAvailableStops() {
         return gameplayCommands.getAvailableStops();
     }
@@ -306,6 +321,28 @@ public class InputHandler extends InputAdapter {
 
     public String getPendingRouteSummary() {
         return gameplayCommands.getPendingRouteSummary();
+    }
+
+    public List<String> getAllRouteNames() {
+        List<String> names = new ArrayList<>();
+        if (model.getAllRoutes() != null) {
+            for (elte.games.model.core.Transport.Route r : model.getAllRoutes()) {
+                names.add(r.getName());
+            }
+        }
+        return names;
+    }
+
+    public void prepareVehicleSpawn(String vClass, String cargo, String level, String routeName) {
+        this.pendingVehicleClass = vClass;
+        this.pendingCargo = cargo;
+        this.pendingLevel = level;
+        this.pendingRouteName = routeName;
+        setMode(InputMode.SPAWN_VEHICLE, null);
+    }
+
+    public ActionResult spawnVehicleOnRoute(String vehicleClass, String cargo, String level, String routeName) {
+        return gameplayCommands.spawnVehicleOnRoute(vehicleClass, cargo, level, routeName);
     }
 
     public void toggleAssignRouteMode() {

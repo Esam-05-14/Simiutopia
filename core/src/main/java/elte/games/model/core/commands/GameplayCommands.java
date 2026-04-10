@@ -11,6 +11,8 @@ public interface GameplayCommands {
     ActionResult buildBridgePath(List<GridPoint> path, BridgeType type);
     ActionResult removeRoad(int x, int y);
     ActionResult spawnVehicle(int x, int y);
+    ActionResult spawnVehicle(int x, int y, String vehicleClass, String cargo, String level, String routeName);
+    ActionResult spawnVehicleOnRoute(String vehicleClass, String cargo, String level, String routeName);
     void startNewRoute(String routeName);
     ActionResult addStopToRoute(int x, int y);
     List<Stop> getAvailableStops();
