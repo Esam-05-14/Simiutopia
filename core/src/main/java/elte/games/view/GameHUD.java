@@ -21,6 +21,7 @@ public class GameHUD {
     private GameLoop gameLoop;
     private InputHandler inputHandler;
 
+
     // UI Elements we need to update later
     private Label moneyLabel;
     private Label dateLabel;
@@ -256,6 +257,10 @@ public class GameHUD {
         if (dateLabel != null) {
             dateLabel.setText(currentFormattedDate);
         }
+    }
+    public void updateDetails(long currentBalance, long startingBalance, int vehicles,long dailyMaintenance){
+        detailsLabel.setText("Details:\nVehicles: "+vehicles+"\nDaily Maintenance: $"+dailyMaintenance+"\nProfit: $"+(currentBalance-startingBalance));
+
     }
 
     public void syncStopModeIndicator(boolean isEnabled) {

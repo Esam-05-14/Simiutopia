@@ -16,7 +16,9 @@ import java.util.List;
 public class GameModel {
     // 1. The Game Board
     private Map map;
-
+    private  long vehicleMaintenance;
+    private final long dailyMaintenance=500;
+    private long totalDailyMaintenance;
     // 2. The In-Game Clock
     private final GameTime time;
 
@@ -27,11 +29,23 @@ public class GameModel {
     private final List<Vehicle> vehicles;
     private EconomyManager economy;
 
+    public long getStartingBalance() {
+        return startingBalance;
+    }
+
+    private long startingBalance=500000L;
+
+    public long getThreshold() {
+        return threshold;
+    }
+
+    private long threshold=-50000L;
     public GameModel() {
         this.time = new GameTime();
         this.forestSystem = new ForestGrowthSystem();
         this.vehicles = new ArrayList<>();
-        this.economy = new EconomyManager(500000L, -50000L);
+        this.economy = new EconomyManager(startingBalance, threshold);
+
         // Generate the Map
         MapGenerator generator = new MapGenerator(12345L, "simplex");
         this.map = generator.generate(80, 60);
@@ -39,19 +53,24 @@ public class GameModel {
         // Add a starting test truck (from Mohanned's branch)
         //this.vehicles.add(new Truck(40, 30, TruckType.PAPER_TRUCK, CargoType.PROCESSED_PAPER));
     }
+    public long getTotalDailyMaintenance(){
+        return totalDailyMaintenance;
+    }
+
 
     public void update(float scaledDelta) {
         // 1. Advance the game time
         boolean isNewDay = time.advanceTime(scaledDelta);
-
+        vehicleMaintenance = 50*vehicles.size();
+        totalDailyMaintenance=vehicleMaintenance+dailyMaintenance;
         // 2. Handle Daily Events (Forest growth, Economy, etc.)
         if (isNewDay) {
             forestSystem.update(this.map);
             System.out.println("New day! " + time.getFormattedDate());
-            long totalMaintenance = 500L; // Hardcoded placeholder until vehicles are added
+
 
             // Deduct the expense. The method returns false if bankruptcy is reached!
-            boolean isSolvent = economy.deductExpense(totalMaintenance, TransactionType.MAINTENANCE);
+            boolean isSolvent = economy.deductExpense(totalDailyMaintenance, TransactionType.MAINTENANCE);
 
             if (!isSolvent) {
                 System.out.println("BANKRUPTCY TRIGGERED!");

@@ -68,7 +68,7 @@ public class GameScreen implements Screen {
         hud.syncStopModeIndicator(inputHandler.isStopPlacementModeEnabled());
         long currentBalance = model.getEconomy().getBalance();
         hud.updateMoneyLabel(currentBalance);
-
+        hud.updateDetails( currentBalance,model.getStartingBalance(), model.getVehicles().size(),model.getTotalDailyMaintenance());
         // 3. Clear Screen
         Gdx.gl.glClearColor(0.1f, 0.1f, 0.15f, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
