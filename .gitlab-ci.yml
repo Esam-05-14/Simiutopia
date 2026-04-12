@@ -31,4 +31,4 @@ run_tests:
   artifacts:
     when: always
     reports:
-      junit: core/build/test-results/test/**/TEST-*.xml
+      junit: "**/build/test-results/test/**/TEST-*.xml"
