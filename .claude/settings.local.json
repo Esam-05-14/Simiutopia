@@ -1,7 +1,13 @@
 {
   "permissions": {
     "allow": [
-      "Bash(xargs head:*)"
+      "Bash(xargs head:*)",
+      "Bash(./gradlew compileJava)",
+      "Bash(echo \"COMPILE: $?\")",
+      "Bash(./gradlew :core:test)",
+      "Bash(echo \"TEST: $?\")",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(grep:*)"
     ]
   }
 }

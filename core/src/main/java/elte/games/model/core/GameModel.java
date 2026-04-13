@@ -5,6 +5,7 @@ import elte.games.model.core.enums.CargoType;
 import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.*;
+import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.Transport.Truck;
 import com.badlogic.gdx.math.Vector2;
@@ -25,6 +26,7 @@ public class GameModel {
 
     // 4. The Transport Network
     private final List<Vehicle> vehicles;
+    private final List<Route> allRoutes = new ArrayList<>();
     private EconomyManager economy;
 
     public GameModel() {
@@ -97,6 +99,25 @@ public class GameModel {
         if(map.getTile(x,y) instanceof ForestTile){
         map.setTile(x,y,new GrassTile(x,y));}
     }
+    public void addRoute(Route route) {
+        if (route != null) {
+            allRoutes.add(route);
+        }
+    }
+
+    public List<Route> getAllRoutes() {
+        return Collections.unmodifiableList(allRoutes);
+    }
+
+    public boolean isRouteNameTaken(String name) {
+        for (Route r : allRoutes) {
+            if (r.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void addVehicle(Vehicle vehicle) {
         if (vehicle != null) {
             vehicles.add(vehicle);
