@@ -26,20 +26,32 @@ public class Van extends Vehicle {
 
     @Override
     public boolean isFacilityRelated(Facility facility) {
-        if (facility == null || allowedCargo == null) return false;
-
+        if (facility == null || allowedCargo == null) {
+            System.out.println("      [Brain] ERROR: Facility or AllowedCargo is NULL!");
+            return false;
+        }
+        System.out.println("      [Brain] Van is allowed to carry: " + allowedCargo);
+        System.out.println("      [Brain] Van currently holds: " + currentCargoAmt + "/" + maxCapacity);
+        System.out.println("      [Brain] Facility NEEDS: " + facility.getInputCargo());
+        System.out.println("      [Brain] Facility PRODUCES: " + facility.getOutputCargo());
         // Condition 1: Can we DROP OFF here?
         // (We must have cargo, AND the facility must want our cargo type)
-        boolean canDropOff = (currentCargoAmt > 0) && (facility.getInputCargo() == allowedCargo);
 
         // Condition 2: Can we PICK UP here?
         // (We must have empty space, AND the facility must produce our cargo type)
-        boolean canPickUp = (currentCargoAmt < maxCapacity) && (facility.getOutputCargo() == allowedCargo);
+        boolean canDropOff = (currentCargoAmt > 0)
+            && (facility.getInputCargo() == allowedCargo)
+            && (facility.getCurrentInputAmount() < facility.getMaxInputStorage());
 
+        // Can we pick up? (We have empty space + Factory makes it + FACTORY ACTUALLY HAS SOME BUILT)
+        boolean canPickUp = (currentCargoAmt < maxCapacity)
+            && (facility.getOutputCargo() == allowedCargo)
+            && (facility.getCurrentOutputAmount() > 0);
+        System.out.println("      [Brain] Can Drop Off? " + canDropOff);
+        System.out.println("      [Brain] Can Pick Up? " + canPickUp);
         // If either is true, slam on the brakes!
         return canDropOff || canPickUp;
     }
-
     @Override
     public void interactWithFacility(Facility facility){
         if (facility == null || allowedCargo == null)return;
@@ -61,5 +73,13 @@ public class Van extends Vehicle {
                 System.out.println(type + " picked up " + pickedUp + " " + allowedCargo + " at " + facility.getName());
             }
         }
+    }
+
+    public int getCurrentCargoAmt() { return currentCargoAmt; }
+    public int getMaxCapacity() { return maxCapacity; }
+    public CargoType getAllowedCargo() { return allowedCargo; }
+    public VanType getTruckType() { return type; }
+    public  void cheatFillCargo(){
+        this.currentCargoAmt = 50;
     }
 }

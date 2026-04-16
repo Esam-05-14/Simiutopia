@@ -55,6 +55,7 @@ public class GameTime {
     }
 
     public void reset() {
+        currentDayTracker = 1;
         currentTime = 0f;  // ressting the time
     }
 
