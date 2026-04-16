@@ -4,7 +4,9 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -14,11 +16,22 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Game;
+import elte.games.GameLauncher;
 import elte.games.model.core.GameModel;
+import elte.games.persistance.SaveManager;
+
 public class MainMenuScreen implements Screen {
     private Stage stage;
     private String worldName;
     private Skin skin;
+
+    private final GameLauncher mainGame;
+
+    public MainMenuScreen(GameLauncher mainGame) {
+        this.mainGame = mainGame;
+    }
+
+
     @Override
     public void show() {
         stage = new Stage(new ScreenViewport());
@@ -40,7 +53,24 @@ public class MainMenuScreen implements Screen {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 // This code runs when "New Game" is clicked
-                ((Game) Gdx.app.getApplicationListener()).setScreen(new NewGameScreen());
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new NewGameScreen(mainGame));
+            }
+        });
+        loadGameButton.addListener(new ClickListener() {
+
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                SaveManager saver = new SaveManager();
+
+                // 1. Ask the SaveManager to rebuild the model from the JSON file
+                GameModel loadedModel = saver.loadGame("save_slot_");
+
+                if (loadedModel != null) {
+                    // 2. Hand the loaded model to the GameScreen and switch!
+                    mainGame.setScreen(new GameScreen(mainGame, loadedModel));
+                } else {
+                    System.out.println("No save file found! Play an error sound or show a popup.");
+                }
             }
         });
 

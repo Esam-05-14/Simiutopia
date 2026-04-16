@@ -1,13 +1,13 @@
-package elte.games.model.core.commands;
+package elte.games.commands;
 
 import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.TransactionType;
-import elte.games.model.core.enums.TruckType;
+import elte.games.enums.CargoType;
+import elte.games.enums.TransactionType;
+import elte.games.enums.TruckType;
 import elte.games.model.core.map.CityTile;
 import elte.games.model.core.map.FacilityTile;
 import elte.games.model.core.map.RoadTile;

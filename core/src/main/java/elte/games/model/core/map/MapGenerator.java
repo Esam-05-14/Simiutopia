@@ -1,6 +1,7 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.*;
+import elte.games.enums.CargoType;
+import elte.games.enums.FacilityType;
 
 import java.util.*;
 

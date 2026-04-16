@@ -3,12 +3,11 @@ package elte.games.model.core;
 import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.Transport.Truck;
 import elte.games.model.core.Transport.Vehicle;
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.TileType;
-import elte.games.model.core.enums.TruckType;
+import elte.games.enums.CargoType;
+import elte.games.enums.TileType;
+import elte.games.enums.TruckType;
 import elte.games.model.core.map.ForestTile;
 import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

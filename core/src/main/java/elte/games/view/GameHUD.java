@@ -9,10 +9,11 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import elte.games.GameLauncher;
 import elte.games.model.core.GameLoop;
-import elte.games.model.core.GameTime;
-import elte.games.model.core.enums.BridgeType;
-import elte.games.model.core.enums.GameSpeed;
+import elte.games.enums.BridgeType;
+import elte.games.enums.GameSpeed;
+import elte.games.persistance.SaveManager;
 
 public class GameHUD {
     private Stage stage;
@@ -214,7 +215,13 @@ public class GameHUD {
                 togglePauseMenu();
             }
         });
-
+        saveBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                SaveManager saveManager = new SaveManager();
+                saveManager.saveGame(inputHandler.getModel(), "save_slot_1");
+            }
+        });
         // Click listener to actually exit the game
         exitDesktopBtn.addListener(new ClickListener() {
             @Override
@@ -227,13 +234,13 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 // 1. Grab the main Game instance
-                Game game = (Game) Gdx.app.getApplicationListener();
+                GameLauncher game =(GameLauncher) Gdx.app.getApplicationListener();
 
                 // 2. Save a reference to the current GameScreen so we can destroy it
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                // game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+                game.setScreen(new MainMenuScreen(game)); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {

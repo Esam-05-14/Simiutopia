@@ -3,9 +3,9 @@ package elte.games.model.core.map;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Road;
 
-import elte.games.model.core.enums.BridgeType;
-import elte.games.model.core.enums.TileType;
-import elte.games.model.core.enums.Direction;
+import elte.games.enums.BridgeType;
+import elte.games.enums.TileType;
+import elte.games.enums.Direction;
 
 import com.badlogic.gdx.math.Vector2;
 
@@ -206,10 +206,10 @@ public class Map {
                     road.getConnections().clear(); // Reset
 
                     // Check all 4 directions and add them to the Set!
-                    if (isRoad(x, y + 1)) road.getConnections().add(elte.games.model.core.enums.Direction.NORTH);
-                    if (isRoad(x, y - 1)) road.getConnections().add(elte.games.model.core.enums.Direction.SOUTH);
-                    if (isRoad(x + 1, y)) road.getConnections().add(elte.games.model.core.enums.Direction.EAST);
-                    if (isRoad(x - 1, y)) road.getConnections().add(elte.games.model.core.enums.Direction.WEST);
+                    if (isRoad(x, y + 1)) road.getConnections().add(Direction.NORTH);
+                    if (isRoad(x, y - 1)) road.getConnections().add(Direction.SOUTH);
+                    if (isRoad(x + 1, y)) road.getConnections().add(Direction.EAST);
+                    if (isRoad(x - 1, y)) road.getConnections().add(Direction.WEST);
                 }
             }
         }
@@ -239,11 +239,11 @@ public class Map {
         // 3. Ensure Start and End are Land
         Tile startTile = getTile(startX, startY);
         Tile endTile = getTile(endX, endY);
-        if (startTile == null || startTile.getType() == elte.games.model.core.enums.TileType.WATER) {
+        if (startTile == null || startTile.getType() == TileType.WATER) {
             System.out.println("FAIL: Start tile is water (or off map). Must start on land!");
             return false;
         }
-        if (endTile == null || endTile.getType() == elte.games.model.core.enums.TileType.WATER) {
+        if (endTile == null || endTile.getType() == TileType.WATER) {
             System.out.println("FAIL: End tile is water (or off map). Must end on land!");
             return false;
         }
@@ -256,7 +256,7 @@ public class Map {
 
         while (currentX != endX || currentY != endY) {
             Tile midTile = getTile(currentX, currentY);
-            if (midTile == null || midTile.getType() != elte.games.model.core.enums.TileType.WATER) {
+            if (midTile == null || midTile.getType() != TileType.WATER) {
                 System.out.println("FAIL: Found a non-water tile at (" + currentX + ", " + currentY + ") in the middle of the bridge.");
                 return false;
             }

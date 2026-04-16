@@ -1,6 +1,7 @@
 package elte.games.model.core.Transport;
 
-import elte.games.model.core.enums.*;
+import elte.games.enums.CargoType;
+import elte.games.enums.VanType;
 import elte.games.model.core.map.Facility;
 
 public class Van extends Vehicle {
@@ -81,5 +82,9 @@ public class Van extends Vehicle {
     public VanType getTruckType() { return type; }
     public  void cheatFillCargo(){
         this.currentCargoAmt = 50;
+    }
+
+    public void setCurrentCargoAmt(int currentCargoAmt) {
+        this.currentCargoAmt = currentCargoAmt;
     }
 }

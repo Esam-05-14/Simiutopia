@@ -1,4 +1,4 @@
-package elte.games.model.core.commands;
+package elte.games.commands;
 
 import java.util.List;
 

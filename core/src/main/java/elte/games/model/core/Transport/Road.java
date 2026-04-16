@@ -1,6 +1,6 @@
 package elte.games.model.core.Transport;
 
-import elte.games.model.core.enums.Direction;
+import elte.games.enums.Direction;
 
 public class Road {
     private boolean connectsNorth, connectsSouth, connectsEast, connectsWest;

@@ -1,7 +1,7 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.FacilityType;
-import elte.games.model.core.enums.CargoType;
+import elte.games.enums.FacilityType;
+import elte.games.enums.CargoType;
 import java.util.List;
 
 public class Facility extends Zone {

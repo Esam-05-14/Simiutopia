@@ -1,5 +1,5 @@
 package elte.games.model.core.map;
-import elte.games.model.core.enums.TileType;
+import elte.games.enums.TileType;
 
 public class WaterTile extends Tile {
     private boolean isDeep;

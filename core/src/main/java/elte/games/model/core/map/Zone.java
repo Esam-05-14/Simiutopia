@@ -1,9 +1,8 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.CargoType;
+import elte.games.enums.CargoType;
 import java.util.List;
 import java.util.HashMap;
-import java.util.Map; // the class name "Map" is messing up calling the java Map
 
 public abstract class Zone {
     private int id;

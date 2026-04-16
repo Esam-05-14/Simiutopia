@@ -1,6 +1,7 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.BridgeType;
+import elte.games.enums.BridgeType;
+import elte.games.enums.TileType;
 
 public class BridgeTile extends RoadTile {
     private BridgeType bridgeType;
@@ -11,7 +12,7 @@ public class BridgeTile extends RoadTile {
         this.bridgeType = bridgeType;
         this.isHorizontal = isHorizontal;
 
-        this.setType(elte.games.model.core.enums.TileType.BRIDGE);
+        this.setType(TileType.BRIDGE);
     }
 
     public BridgeTile(int gridX, int gridY) {

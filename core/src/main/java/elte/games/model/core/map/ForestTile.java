@@ -1,12 +1,14 @@
 package elte.games.model.core.map;
 
+import elte.games.enums.TileType;
+
 public class ForestTile extends Tile {
     private int treeCount = 1;
     private boolean isCleared;
     private int daysWaiting = 0;
 
     public ForestTile(int gridX, int gridY) {
-        super(gridX, gridY, elte.games.model.core.enums.TileType.FOREST);
+        super(gridX, gridY, TileType.FOREST);
     }
 
     public void grow() {

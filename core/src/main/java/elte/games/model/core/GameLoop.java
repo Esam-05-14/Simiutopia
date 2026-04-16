@@ -1,5 +1,5 @@
 package elte.games.model.core;
-import elte.games.model.core.enums.GameSpeed;
+import elte.games.enums.GameSpeed;
 
 public class GameLoop {
 

@@ -1,4 +1,4 @@
-package elte.games.model.core.commands;
+package elte.games.commands;
 
 public record ActionResult(boolean success, String message) {
     public static ActionResult ok(String message) {

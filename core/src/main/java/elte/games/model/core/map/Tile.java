@@ -1,7 +1,7 @@
 package elte.games.model.core.map;
 
 import elte.games.model.core.Transport.Route;
-import elte.games.model.core.enums.TileType;
+import elte.games.enums.TileType;
 
 import java.util.ArrayList;
 import java.util.List;

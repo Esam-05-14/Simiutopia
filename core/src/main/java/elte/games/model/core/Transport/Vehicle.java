@@ -1,15 +1,14 @@
 package elte.games.model.core.Transport;
 
 import com.badlogic.gdx.math.Vector2;
-import elte.games.model.core.enums.CargoType; // <-- Added this!
-import elte.games.model.core.enums.Direction;
-import elte.games.model.core.enums.VehicleState;
+import elte.games.enums.CargoType; // <-- Added this!
+import elte.games.enums.Direction;
+import elte.games.enums.VehicleState;
 import elte.games.model.core.map.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
 public abstract class Vehicle {
     public int currentX;
@@ -27,7 +26,7 @@ public abstract class Vehicle {
     protected final float MAX_WAIT_TIME = 2.0f;
 
     protected Route route;
-    protected int currentStopIndex = 0;
+    public int currentStopIndex = 0;
     protected List<Vector2> activePath = new ArrayList<>();
 
     public Vehicle(int startX, int startY) {
@@ -236,5 +235,13 @@ private boolean checkStopAndLoad(Map map) {
 
         this.currentStopIndex = bestIndex;
         System.out.println("[Dispatch] Truck received route. Nearest starting stop is Stop #" + (bestIndex + 1));
+    }
+
+    public Route getRoute() {
+        return route;
+    }
+
+    public int getCurrentStopIndex() {
+        return currentStopIndex;
     }
 }

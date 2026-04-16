@@ -1,4 +1,4 @@
-package elte.games.model.core.enums;
+package elte.games.enums;
 
 public enum BridgeType {
     WOODEN(500, 20, 30f),      // Cheap, max 2 tiles long, slow speed

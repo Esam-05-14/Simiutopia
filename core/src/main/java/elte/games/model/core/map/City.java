@@ -1,6 +1,6 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.CargoType;
+import elte.games.enums.CargoType;
 
 public class City extends Zone {
     private int population;

@@ -1,6 +1,6 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.TileType;
+import elte.games.enums.TileType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
