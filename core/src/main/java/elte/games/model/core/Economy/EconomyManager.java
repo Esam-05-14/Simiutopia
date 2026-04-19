@@ -30,7 +30,7 @@ public class EconomyManager {
         totalTaxesPaid += taxDeduction;
 
         // 4. Log it in the ledger (showing the net income and acknowledging the tax)
-        txHistory.add(new Transaction(netIncome, type, "Net Income: " + type.name() + " (Taxed " + (taxRate * 100) + "%)"));
+        txHistory.add(new Transaction(netIncome, type, "Net Income: " + type.name() + " (Taxed " + Math.round((taxRate * 100) * 100.0) / 100.0 + "%)"));
 
         // Console output for debugging
         System.out.println("Gross: $" + grossAmount + " | Tax: -$" + taxDeduction + " | Net: $" + netIncome);
