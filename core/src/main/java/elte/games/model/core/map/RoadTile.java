@@ -1,7 +1,7 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.Direction;
-import elte.games.model.core.enums.TileType;
+import elte.games.enums.Direction;
+import elte.games.enums.TileType;
 import java.util.HashSet;
 import java.util.Set;
 

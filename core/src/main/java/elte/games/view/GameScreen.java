@@ -2,10 +2,11 @@ package elte.games.view;
 
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.GL20;
+import elte.games.GameLauncher;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameModel;
-import elte.games.model.core.commands.GameplayActionService;
-import elte.games.model.core.commands.GameplayCommands;
+import elte.games.commands.GameplayActionService;
+import elte.games.commands.GameplayCommands;
 
 public class GameScreen implements Screen {
     private GameModel model;
@@ -15,9 +16,13 @@ public class GameScreen implements Screen {
     private InputHandler inputHandler;
     private GameLoop gameLoop;
     private GameplayCommands gameplayCommands;
+    private final GameLauncher mainGame; // Your main LibGDX Game class
 
-    public GameScreen(GameModel model) {
-        this.model = model;
+
+    // Update the constructor to require the GameModel!
+    public GameScreen(GameLauncher mainGame, GameModel loadedModel) {
+        this.mainGame = mainGame;
+        this.model = loadedModel;
         this.renderer = new WorldRenderer();
         this.minimap = new MinimapRenderer();
 

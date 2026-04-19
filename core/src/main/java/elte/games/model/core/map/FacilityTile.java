@@ -1,11 +1,13 @@
 package elte.games.model.core.map;
 
+import elte.games.enums.TileType;
+
 public class FacilityTile extends Tile {
     private Facility facility;
 
 
     public FacilityTile(int gridX, int gridY, Facility facility) {
-        super(gridX, gridY, elte.games.model.core.enums.TileType.FACILITY);
+        super(gridX, gridY, TileType.FACILITY);
         this.facility = facility;
     }
 

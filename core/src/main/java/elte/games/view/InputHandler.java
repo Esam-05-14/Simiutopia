@@ -7,16 +7,22 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Stop;
-import elte.games.model.core.commands.ActionResult;
-import elte.games.model.core.commands.GameplayCommands;
-import elte.games.model.core.commands.GridPoint;
-import elte.games.model.core.enums.BridgeType;
+
+
 import elte.games.model.core.map.Tile;
+import elte.games.commands.ActionResult;
+import elte.games.commands.GameplayCommands;
+import elte.games.commands.GridPoint;
+import elte.games.enums.BridgeType;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class InputHandler extends InputAdapter {
+
+    public InputMode getCurrentMode() {
+        return currentMode;
+    }
 
     // --- UNIFIED STATE MACHINE ---
     public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP, ASSIGN_ROUTE }
@@ -403,18 +409,7 @@ public class InputHandler extends InputAdapter {
         return true;
     }
 
-//    public boolean hoverOver(int screenX, int screenY){
-//        Vector2 gridPos = screenToGrid(screenX, screenY);
-//        int x = (int) gridPos.x;
-//        int y = (int) gridPos.y;
-//        Tile prevTile =model.getMap().getTile(x,y);
-//        model.getMap().setTile(x,y,null);
-//        try {
-//            wait(10);
-//            return true;
-//        }catch (Exception e){
-//            return false;
-//        }
-//    }
-
+    public GameModel getModel() {
+        return model;
+    }
 }

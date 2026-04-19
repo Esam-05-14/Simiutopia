@@ -1,5 +1,5 @@
 package elte.games.model.core;
-import elte.games.model.core.enums.GameSpeed;
+import elte.games.enums.GameSpeed;
 
 public class GameLoop {
 
@@ -18,12 +18,8 @@ public class GameLoop {
             return;
         }
 
-
-        // advance game time
         float scaledDelta = delta * gameSpeed.multiplier;
-        // update vehicles
-        // update routes
-        // handle economy updates
+
         model.update(scaledDelta);
     }
 

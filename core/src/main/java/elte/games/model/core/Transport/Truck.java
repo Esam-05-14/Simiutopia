@@ -1,7 +1,9 @@
 package elte.games.model.core.Transport;
 
+import elte.games.enums.CargoType;
+import elte.games.enums.TransactionType;
+import elte.games.enums.TruckType;
 import elte.games.model.core.GameModel;
-import elte.games.model.core.enums.*;
 import elte.games.model.core.map.Facility;
 
 public class Truck extends Vehicle {
@@ -114,5 +116,9 @@ public class Truck extends Vehicle {
     public TruckType getTruckType() { return type; }
     public  void cheatFillCargo(){
         this.currentCargoAmt = 50;
+    }
+
+    public void setCurrentCargo(int currentCargoAmount) {
+        currentCargoAmount = currentCargoAmount;
     }
 }

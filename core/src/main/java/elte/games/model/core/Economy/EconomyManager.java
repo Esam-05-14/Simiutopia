@@ -1,5 +1,5 @@
 package elte.games.model.core.Economy;
-import elte.games.model.core.enums.TransactionType;
+import elte.games.enums.TransactionType;
 import java.util.ArrayList;
 import java.util.List;
 public class EconomyManager {
@@ -51,6 +51,9 @@ public class EconomyManager {
 
     public long getBalance() {
         return currentBalance;
+    }
+    public void setBalance(long savedBalance) {
+        this.currentBalance = savedBalance;
     }
 
     // --- NEW: Methods for your future UI Slider ---

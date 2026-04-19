@@ -1,21 +1,22 @@
 package elte.games.view;
 
-import com.badlogic.gdx.Game;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.InputProcessor;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import elte.games.GameLauncher;
+import elte.games.commands.ActionResult;
 import elte.games.model.core.Economy.EconomyManager;
 import elte.games.model.core.GameLoop;
+import elte.games.enums.BridgeType;
+import elte.games.enums.GameSpeed;
+import elte.games.persistance.SaveManager;
 import elte.games.model.core.GameTime;
 import elte.games.model.core.Transport.Stop;
-import elte.games.model.core.commands.ActionResult;
-import elte.games.model.core.enums.BridgeType;
-import elte.games.model.core.enums.GameSpeed;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,10 +46,39 @@ public class GameHUD {
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
+        // --- NEW: Global Keyboard Listener for the UI ---
+        stage.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == Input.Keys.ESCAPE) {
+
+                    // RULE 3: If the menu is already open, just close it.
+                    if (pauseMenuWindow.isVisible()) {
+                        togglePauseMenu();
+                        return true; // Input handled!
+                    }
+
+                    // RULE 1: If holding a tool, cancel it and go back to CAMERA_DRAG
+                    if (GameHUD.this.inputHandler.getCurrentMode() != InputHandler.InputMode.CAMERA_DRAG) {
+                        GameHUD.this.inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, (BridgeType) null);
+
+                        // Reset the text on the Stop button just in case they were using it
+                        syncStopModeIndicator(false);
+
+                        System.out.println("Tool canceled via Escape key.");
+                        return true; // Input handled!
+                    }
+
+                    // RULE 2: No tools active, menu is closed. Open the Pause Menu!
+                    togglePauseMenu();
+                    return true; // Input handled!
+                }
+                return false; // Not the escape key, let other systems handle it
+            }
+        });
+
         buildHUD();
         buildPauseMenu();
-
-        // TODO: Initialize fonts, money labels, and build menus
     }
 
     public void setInputHandler(InputHandler inputHandler) {
@@ -222,7 +252,13 @@ public class GameHUD {
                 togglePauseMenu();
             }
         });
-
+        saveBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                SaveManager saveManager = new SaveManager();
+                saveManager.saveGame(inputHandler.getModel(), inputHandler.getModel().getGameName());
+            }
+        });
         // Click listener to actually exit the game
         exitDesktopBtn.addListener(new ClickListener() {
             @Override
@@ -235,13 +271,13 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 // 1. Grab the main Game instance
-                Game game = (Game) Gdx.app.getApplicationListener();
+                GameLauncher game =(GameLauncher) Gdx.app.getApplicationListener();
 
                 // 2. Save a reference to the current GameScreen so we can destroy it
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+                game.setScreen(new MainMenuScreen(game)); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {
@@ -590,7 +626,21 @@ public class GameHUD {
     }
 
     public void togglePauseMenu(){
-        pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
+        boolean willBeVisible = !pauseMenuWindow.isVisible();
+        pauseMenuWindow.setVisible(willBeVisible);
+
+        // Sync the GameLoop with the Menu!
+        if (willBeVisible) {
+            // Menu is opening: Pause the game if it is currently running
+            if (gameLoop.isRunning()) {
+                gameLoop.togglePause();
+            }
+        } else {
+            // Menu is closing (Resume): Unpause the game if it is currently paused
+            if (!gameLoop.isRunning()) {
+                gameLoop.togglePause();
+            }
+        }
     }
 
     public void updateDateLabel(String currentFormattedDate) {
@@ -664,13 +714,13 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 // 1. Grab the main Game instance
-                Game game = (Game) Gdx.app.getApplicationListener();
+                GameLauncher game =(GameLauncher) Gdx.app.getApplicationListener();
 
                 // 2. Save a reference to the current GameScreen so we can destroy it
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+                 game.setScreen(new MainMenuScreen(game)); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {

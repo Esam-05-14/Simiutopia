@@ -1,4 +1,4 @@
-package elte.games.model.core.enums;
+package elte.games.enums;
 
 public enum TruckType {
     PAPER_TRUCK,

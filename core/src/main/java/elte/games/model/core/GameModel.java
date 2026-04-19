@@ -1,11 +1,9 @@
 package elte.games.model.core;
 
 import elte.games.model.core.Economy.EconomyManager;
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.TransactionType;
-import elte.games.model.core.enums.TruckType;
-import elte.games.model.core.map.*;
+import elte.games.enums.TransactionType;
 import elte.games.model.core.Transport.Route;
+import elte.games.model.core.map.*;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.Transport.Truck;
 import com.badlogic.gdx.math.Vector2;
@@ -43,6 +41,9 @@ public class GameModel {
     }
 
     private long threshold=-50000L;
+    public long MAP_SEED = 12345L;
+    private String gameName;
+
     public GameModel() {
         this.time = new GameTime();
         this.forestSystem = new ForestGrowthSystem();
@@ -50,7 +51,7 @@ public class GameModel {
         this.economy = new EconomyManager(startingBalance, threshold);
 
         // Generate the Map
-        MapGenerator generator = new MapGenerator(12345L, "simplex");
+        MapGenerator generator = new MapGenerator(MAP_SEED, "simplex");
         this.map = generator.generate(80, 60);
 
         // Add a starting test truck (from Mohanned's branch)
@@ -60,6 +61,14 @@ public class GameModel {
         return totalDailyMaintenance;
     }
 
+
+    public void setGameName(String gameName) {
+        this.gameName = gameName;
+    }
+
+    public String getGameName() {
+        return gameName;
+    }
 
     public void update(float scaledDelta) {
         // 1. Advance the game time

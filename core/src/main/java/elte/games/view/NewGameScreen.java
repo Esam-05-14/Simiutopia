@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Game;
+import elte.games.GameLauncher;
 import elte.games.model.core.GameModel;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 
@@ -22,6 +23,12 @@ public class NewGameScreen implements Screen {
     private Stage stage;
     private String worldName;
     private Skin skin; // Class variable
+
+    private final GameLauncher mainGame;
+
+    public NewGameScreen(GameLauncher mainGame) {
+        this.mainGame = mainGame;
+    }
 
     @Override
     public void show() {
@@ -49,18 +56,19 @@ public class NewGameScreen implements Screen {
         startGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                String name = cityNameInput.getText();
+                String name = !cityNameInput.getText().isEmpty() ? cityNameInput.getText() : "cityname";
                 System.out.println("Starting world: " + name);
-
+                GameModel m = new GameModel();
+                m.setGameName(name);
                 // This successfully triggers the procedural map generation!
-                ((Game) Gdx.app.getApplicationListener()).setScreen(new GameScreen(new GameModel()));
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new GameScreen(mainGame,m));
             }
         });
 
         mainMenuButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                ((Game) Gdx.app.getApplicationListener()).setScreen(new MainMenuScreen());
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new MainMenuScreen(mainGame));
             }
         });
 

@@ -7,7 +7,7 @@ public class Route {
     private List<Stop> schedule = new ArrayList<>();
     private int currentIndex;
     private boolean isCircular;
-    private Vehicle assignedVehicle;
+//    private Vehicle assignedVehicle;
     private String name;
 
     public Route(String name){

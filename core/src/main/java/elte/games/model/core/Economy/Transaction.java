@@ -1,5 +1,5 @@
 package elte.games.model.core.Economy;
-import elte.games.model.core.enums.TransactionType;
+import elte.games.enums.TransactionType;
 
 public class Transaction {
     private final long timestamp;

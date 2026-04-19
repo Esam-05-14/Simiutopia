@@ -1,7 +1,5 @@
 package elte.games.model.core;
 
-import elte.games.model.core.enums.GameSpeed;
-
 public class GameTime {
 
 
@@ -55,6 +53,7 @@ public class GameTime {
     }
 
     public void reset() {
+        currentDayTracker = 1;
         currentTime = 0f;  // ressting the time
     }
 
@@ -62,6 +61,19 @@ public class GameTime {
         return currentTime;
     }
 
+    public int getCurrentDayTracker() {
+        return currentDayTracker;
+    }
+    public void setTimeFromSave(float savedTime, int savedDay) {
+        this.currentTime = savedTime;
+        this.currentDayTracker = savedDay;
+    }
 
+    public void setCurrentTime(float currentTime) {
+        this.currentTime = currentTime;
+    }
 
+    public void setCurrentDayTracker(int currentDayTracker) {
+        this.currentDayTracker = currentDayTracker;
+    }
 }

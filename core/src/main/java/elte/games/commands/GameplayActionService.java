@@ -1,6 +1,9 @@
-package elte.games.model.core.commands;
+package elte.games.commands;
 
 import com.badlogic.gdx.math.Vector2;
+import elte.games.commands.ActionResult;
+import elte.games.commands.GridPoint;
+import elte.games.enums.*;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Bus;
 import elte.games.model.core.Transport.Route;
@@ -9,18 +12,9 @@ import elte.games.model.core.Transport.Truck;
 import elte.games.model.core.Transport.RoadPathfinder;
 import elte.games.model.core.Transport.Van;
 import elte.games.model.core.Transport.Vehicle;
-import elte.games.model.core.enums.BridgeType;
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.TransactionType;
-import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.*;
-import elte.games.model.core.enums.VanType;
 import elte.games.model.core.map.BridgeTile;
-import elte.games.model.core.map.CityTile;
-import elte.games.model.core.map.FacilityTile;
-import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
-import elte.games.model.core.map.WaterTile;
+import elte.games.model.core.map.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -151,6 +145,7 @@ public final class GameplayActionService implements GameplayCommands {
         deliveryTruck.setRoute(pendingRoute);
 
         model.addVehicle(deliveryTruck);
+
 
 
         pendingRoute = null;

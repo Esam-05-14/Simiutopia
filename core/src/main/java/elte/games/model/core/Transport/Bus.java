@@ -1,10 +1,11 @@
 package elte.games.model.core.Transport;
 
+import elte.games.enums.CargoType;
 import elte.games.model.core.GameModel;
-import elte.games.model.core.enums.*;
+
 import elte.games.model.core.map.Facility;
 
-public class Bus extends Vehicle {
+public abstract class Bus extends Vehicle {
     private int passengerCount;
     private int maxPassengers = 40; // Giving it a default capacity so math doesn't break!
 
@@ -41,5 +42,13 @@ public class Bus extends Vehicle {
     public float getOccupancy() {
         if (maxPassengers == 0) return 0f;
         return (float) passengerCount / maxPassengers;
+    }
+
+    public int getPassengerCount() {
+        return passengerCount;
+    }
+
+    public int getMaxPassengers() {
+        return maxPassengers;
     }
 }

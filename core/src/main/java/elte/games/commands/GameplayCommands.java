@@ -1,4 +1,4 @@
-package elte.games.model.core.commands;
+package elte.games.commands;
 
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.enums.BridgeType;

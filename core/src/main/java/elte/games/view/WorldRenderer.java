@@ -12,8 +12,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Stop;
-import elte.games.model.core.enums.Direction;
-import elte.games.model.core.enums.FacilityType;
+import elte.games.enums.Direction;
 import elte.games.model.core.map.*;
 
 import java.util.HashMap;

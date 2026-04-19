@@ -1,10 +1,12 @@
 package elte.games.model.core.Transport;
 
+import elte.games.enums.CargoType;
+
 import java.util.List;
 
 public class Stop {
     private int id;
-    private java.util.Map<elte.games.model.core.enums.CargoType, Integer> waitingCargo;
+    private java.util.Map<CargoType, Integer> waitingCargo;
     private int waitingPassengers;
     private List<Route> linkedRoutes;
     private int gridX;
