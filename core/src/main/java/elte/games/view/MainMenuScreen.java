@@ -231,6 +231,7 @@ public class MainMenuScreen implements Screen {
                     public void clicked(InputEvent event, float x, float y) {
                         SaveManager saver = new SaveManager();
                         GameModel loadedModel = saver.loadGame(saveName);
+                        loadedModel.setGameName(saveName);
 
                         if (loadedModel != null) {
                             mainGame.setScreen(new GameScreen(mainGame, loadedModel));

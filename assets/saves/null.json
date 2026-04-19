@@ -1,7 +1,7 @@
 {
-"currentBalance": 498500,
-"currentTime": 298808.8,
-"currentDayTracker": 4,
+"currentBalance": 463550,
+"currentTime": 937337.75,
+"currentDayTracker": 11,
 "mapSeed": 12345,
 "roads": [
 	{
@@ -169,6 +169,10 @@
 		"y": 17
 	},
 	{
+		"x": 23,
+		"y": 18
+	},
+	{
 		"x": 51,
 		"y": 18
 	},
@@ -201,6 +205,10 @@
 		"y": 18
 	},
 	{
+		"x": 23,
+		"y": 19
+	},
+	{
 		"x": 51,
 		"y": 19
 	},
@@ -209,12 +217,20 @@
 		"y": 19
 	},
 	{
+		"x": 23,
+		"y": 20
+	},
+	{
 		"x": 51,
 		"y": 20
 	},
 	{
 		"x": 52,
 		"y": 20
+	},
+	{
+		"x": 23,
+		"y": 21
 	},
 	{
 		"x": 26,
@@ -233,12 +249,20 @@
 		"y": 21
 	},
 	{
+		"x": 23,
+		"y": 22
+	},
+	{
 		"x": 26,
 		"y": 22
 	},
 	{
 		"x": 51,
 		"y": 22
+	},
+	{
+		"x": 23,
+		"y": 23
 	},
 	{
 		"x": 26,
@@ -251,6 +275,10 @@
 	{
 		"x": 51,
 		"y": 23
+	},
+	{
+		"x": 23,
+		"y": 24
 	},
 	{
 		"x": 26,
@@ -261,6 +289,10 @@
 		"y": 24
 	},
 	{
+		"x": 23,
+		"y": 25
+	},
+	{
 		"x": 26,
 		"y": 25
 	},
@@ -269,7 +301,15 @@
 		"y": 25
 	},
 	{
+		"x": 23,
+		"y": 26
+	},
+	{
 		"x": 26,
+		"y": 26
+	},
+	{
+		"x": 32,
 		"y": 26
 	},
 	{
@@ -305,7 +345,15 @@
 		"y": 27
 	},
 	{
+		"x": 23,
+		"y": 27
+	},
+	{
 		"x": 26,
+		"y": 27
+	},
+	{
+		"x": 32,
 		"y": 27
 	},
 	{
@@ -333,7 +381,15 @@
 		"y": 28
 	},
 	{
+		"x": 23,
+		"y": 28
+	},
+	{
 		"x": 26,
+		"y": 28
+	},
+	{
+		"x": 32,
 		"y": 28
 	},
 	{
@@ -345,7 +401,15 @@
 		"y": 29
 	},
 	{
+		"x": 23,
+		"y": 29
+	},
+	{
 		"x": 26,
+		"y": 29
+	},
+	{
+		"x": 32,
 		"y": 29
 	},
 	{
@@ -365,7 +429,15 @@
 		"y": 30
 	},
 	{
+		"x": 23,
+		"y": 30
+	},
+	{
 		"x": 26,
+		"y": 30
+	},
+	{
+		"x": 32,
 		"y": 30
 	},
 	{
@@ -405,6 +477,10 @@
 		"y": 31
 	},
 	{
+		"x": 23,
+		"y": 31
+	},
+	{
 		"x": 24,
 		"y": 31
 	},
@@ -417,15 +493,15 @@
 		"y": 31
 	},
 	{
+		"x": 32,
+		"y": 31
+	},
+	{
 		"x": 45,
 		"y": 31
 	},
 	{
-		"x": 22,
-		"y": 32
-	},
-	{
-		"x": 23,
+		"x": 32,
 		"y": 32
 	},
 	{
@@ -437,6 +513,10 @@
 		"y": 33
 	},
 	{
+		"x": 32,
+		"y": 33
+	},
+	{
 		"x": 45,
 		"y": 33
 	},
@@ -445,6 +525,10 @@
 		"y": 34
 	},
 	{
+		"x": 32,
+		"y": 34
+	},
+	{
 		"x": 45,
 		"y": 34
 	},
@@ -453,6 +537,10 @@
 		"y": 35
 	},
 	{
+		"x": 32,
+		"y": 35
+	},
+	{
 		"x": 45,
 		"y": 35
 	},
@@ -461,11 +549,19 @@
 		"y": 36
 	},
 	{
+		"x": 32,
+		"y": 36
+	},
+	{
 		"x": 45,
 		"y": 36
 	},
 	{
 		"x": 23,
+		"y": 37
+	},
+	{
+		"x": 32,
 		"y": 37
 	},
 	{
@@ -493,351 +589,438 @@
 		"y": 40
 	}
 ],
+"stops": [
+	{
+		"x": 21,
+		"y": 16
+	},
+	{
+		"x": 28,
+		"y": 17
+	},
+	{
+		"x": 25,
+		"y": 31
+	},
+	{
+		"x": 41,
+		"y": 15
+	},
+	{
+		"x": 52,
+		"y": 20
+	}
+],
 "forests": [
 	{
 		"x": 23,
 		"y": 9,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 24,
 		"y": 9,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 40,
+		"y": 20,
+		"currentGrowthLevel": 1
+	},
+	{
+		"x": 41,
+		"y": 20,
 		"currentGrowthLevel": 1
 	},
 	{
 		"x": 39,
 		"y": 21,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 40,
 		"y": 21,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 41,
 		"y": 21,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 42,
 		"y": 21,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 40,
 		"y": 22,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 41,
 		"y": 22,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 42,
 		"y": 22,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 40,
 		"y": 23,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 41,
 		"y": 23,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 42,
 		"y": 23,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 41,
 		"y": 24,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 42,
 		"y": 24,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 20,
 		"y": 25,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 54,
 		"y": 29,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 55,
 		"y": 29,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 53,
 		"y": 30,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 54,
 		"y": 30,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 55,
 		"y": 30,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 52,
 		"y": 31,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 53,
 		"y": 31,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 54,
 		"y": 31,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 55,
 		"y": 31,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 56,
 		"y": 31,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 51,
 		"y": 32,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 52,
 		"y": 32,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 53,
 		"y": 32,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 54,
 		"y": 32,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 55,
 		"y": 32,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 56,
 		"y": 32,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 51,
 		"y": 33,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 52,
 		"y": 33,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 53,
 		"y": 33,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 54,
 		"y": 33,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 55,
 		"y": 33,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 53,
 		"y": 34,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 15,
+		"y": 35,
+		"currentGrowthLevel": 1
+	},
+	{
+		"x": 16,
+		"y": 35,
 		"currentGrowthLevel": 1
 	},
 	{
 		"x": 13,
 		"y": 36,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 14,
+		"y": 36,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 15,
+		"y": 36,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 16,
+		"y": 36,
 		"currentGrowthLevel": 1
 	},
 	{
 		"x": 14,
-		"y": 36,
-		"currentGrowthLevel": 2
-	},
-	{
-		"x": 15,
-		"y": 36,
-		"currentGrowthLevel": 2
-	},
-	{
-		"x": 14,
 		"y": 37,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 15,
+		"y": 37,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 16,
 		"y": 37,
 		"currentGrowthLevel": 1
 	},
 	{
 		"x": 14,
 		"y": 38,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 15,
 		"y": 38,
-		"currentGrowthLevel": 1
-	},
-	{
-		"x": 41,
-		"y": 49,
-		"currentGrowthLevel": 1
-	},
-	{
-		"x": 42,
-		"y": 49,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 43,
-		"y": 49,
-		"currentGrowthLevel": 2
+		"y": 48,
+		"currentGrowthLevel": 1
 	},
 	{
 		"x": 44,
-		"y": 49,
-		"currentGrowthLevel": 3
+		"y": 48,
+		"currentGrowthLevel": 1
 	},
 	{
 		"x": 45,
-		"y": 49,
-		"currentGrowthLevel": 3
+		"y": 48,
+		"currentGrowthLevel": 2
 	},
 	{
 		"x": 46,
-		"y": 49,
-		"currentGrowthLevel": 3
+		"y": 48,
+		"currentGrowthLevel": 2
 	},
 	{
 		"x": 47,
-		"y": 49,
+		"y": 48,
 		"currentGrowthLevel": 2
 	},
 	{
 		"x": 48,
-		"y": 49,
-		"currentGrowthLevel": 2
+		"y": 48,
+		"currentGrowthLevel": 1
 	},
 	{
 		"x": 49,
-		"y": 49,
+		"y": 48,
 		"currentGrowthLevel": 1
 	},
 	{
 		"x": 41,
+		"y": 49,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 42,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 43,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 44,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 45,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 46,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 47,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 48,
+		"y": 49,
+		"currentGrowthLevel": 4
+	},
+	{
+		"x": 49,
+		"y": 49,
+		"currentGrowthLevel": 3
+	},
+	{
+		"x": 41,
 		"y": 50,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 42,
 		"y": 50,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 43,
 		"y": 50,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 44,
 		"y": 50,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 45,
 		"y": 50,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 46,
 		"y": 50,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 47,
 		"y": 50,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 48,
 		"y": 50,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 49,
 		"y": 50,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 41,
 		"y": 51,
-		"currentGrowthLevel": 1
+		"currentGrowthLevel": 3
 	},
 	{
 		"x": 42,
 		"y": 51,
-		"currentGrowthLevel": 2
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 43,
 		"y": 51,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 44,
 		"y": 51,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 45,
 		"y": 51,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 46,
 		"y": 51,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	},
 	{
 		"x": 47,
 		"y": 51,
-		"currentGrowthLevel": 3
+		"currentGrowthLevel": 4
 	}
 ],
 "facilities": [
@@ -846,48 +1029,80 @@
 		"rootY": 20,
 		"type": "FARM",
 		"currentInputAmount": 20,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 50,
+		"productionTimer": 160.51645
 	},
 	{
 		"rootX": 43,
 		"rootY": 31,
 		"type": "PAPER_FACTORY",
-		"currentInputAmount": 17,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 40,
+		"productionTimer": 170.9697
 	},
 	{
 		"rootX": 24,
 		"rootY": 32,
 		"type": "IRON_MINE",
 		"currentInputAmount": 20,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 50,
+		"productionTimer": 160.51645
 	},
 	{
 		"rootX": 40,
 		"rootY": 13,
 		"type": "STEEL_FACTORY",
-		"currentInputAmount": 17,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 40,
+		"productionTimer": 170.9697
 	},
 	{
 		"rootX": 20,
 		"rootY": 17,
 		"type": "FARM",
 		"currentInputAmount": 20,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 50,
+		"productionTimer": 160.51645
 	},
 	{
 		"rootX": 12,
 		"rootY": 28,
 		"type": "WOOD_FACTORY",
-		"currentInputAmount": 17,
-		"currentOutputAmount": 23,
-		"productionTimer": 0.3161985
+		"currentOutputAmount": 40,
+		"productionTimer": 170.9697
+	}
+],
+"trucks": [
+	{
+		"x": 45,
+		"y": 15,
+		"truckType": "PAPER_TRUCK",
+		"cargoType": "TIN_PAPER",
+		"currentCargoAmount": 50,
+		"assignedRoute": {
+			"name": "test",
+			"routeStops": [
+				{
+					"x": 21,
+					"y": 16
+				},
+				{
+					"x": 28,
+					"y": 17
+				},
+				{
+					"x": 52,
+					"y": 20
+				},
+				{
+					"x": 41,
+					"y": 15
+				},
+				{
+					"x": 25,
+					"y": 31
+				}
+			]
+		},
+		"currentStopIndex": 17
 	}
 ]
 }
