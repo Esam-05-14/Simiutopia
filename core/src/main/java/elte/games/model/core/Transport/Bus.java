@@ -5,7 +5,7 @@ import elte.games.model.core.GameModel;
 
 import elte.games.model.core.map.Facility;
 
-public abstract class Bus extends Vehicle {
+public class Bus extends Vehicle {
     private int passengerCount;
     private int maxPassengers = 40; // Giving it a default capacity so math doesn't break!
 

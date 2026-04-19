@@ -1,7 +1,8 @@
 package elte.games.commands;
 
+import elte.games.enums.BridgeType;
 import elte.games.model.core.Transport.Stop;
-import elte.games.model.core.enums.BridgeType;
+
 
 import java.util.List;
 
