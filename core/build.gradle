@@ -14,5 +14,10 @@ dependencies {
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
   test {
     useJUnitPlatform()
+
+    reports {
+      junitXml.required = true
+      html.required = true
+    }
   }
 }
