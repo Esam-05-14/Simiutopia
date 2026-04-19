@@ -10,4 +10,5 @@ public interface GameplayCommands {
     ActionResult spawnVehicle(int x, int y);
     void startNewRoute(String routeName);
     ActionResult addStopToRoute(int x, int y);
+    ActionResult clearForest(int x, int y);
 }

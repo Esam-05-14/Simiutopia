@@ -80,7 +80,7 @@ public class GameModel {
 
         // 3. Move the vehicles continuously every frame
         for (Vehicle v : vehicles) {
-            v.update(scaledDelta, this.map);
+            v.update(scaledDelta, this);
         }
 
         for (Facility facility : map.getFacilities()) {

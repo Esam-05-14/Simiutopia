@@ -8,11 +8,7 @@ import elte.games.model.core.Transport.Truck;
 import elte.games.model.core.enums.CargoType;
 import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
-import elte.games.model.core.map.CityTile;
-import elte.games.model.core.map.FacilityTile;
-import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
-import elte.games.model.core.map.WaterTile;
+import elte.games.model.core.map.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -130,6 +126,36 @@ public final class GameplayActionService implements GameplayCommands {
         return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y+" with cost " + vehicleCost + "." );
     }
 
+    @Override
+    public ActionResult clearForest(int x, int y) {
+        Tile tile = model.getMap().getTile(x, y);
+
+        // 1. Make sure it is actually a forest
+        if (!(tile instanceof ForestTile)) {
+            return ActionResult.fail("There is no forest here to clear.");
+        }
+
+        ForestTile forest = (ForestTile) tile;
+
+        // 2. Make sure it isn't already cleared
+        if (forest.isCleared()) {
+            return ActionResult.fail("This forest is already cleared.");
+        }
+
+        // 3. Get the cost ($50)
+        long clearCost = forest.getBuildCost();
+
+        // 4. Check the bank balance!
+        if (model.getEconomy().getBalance() < clearCost) {
+            return ActionResult.fail("Insufficient funds! You need $" + clearCost + " to clear this land.");
+        }
+
+        // 5. Deduct the money and physically alter the map
+        model.getEconomy().deductExpense(clearCost, TransactionType.BUILD_COST);
+        model.removeForestAt(x, y);
+
+        return ActionResult.ok("Timber! Forest cleared for $" + clearCost + ".");
+    }
     private ActionResult validateBridgePath(List<GridPoint> path) {
         if (path == null || path.size() < 3) {
             return ActionResult.fail("Bridge placement failed: bridge must connect land to land across water.");

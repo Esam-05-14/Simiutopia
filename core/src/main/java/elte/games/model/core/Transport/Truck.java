@@ -1,5 +1,6 @@
 package elte.games.model.core.Transport;
 
+import elte.games.model.core.GameModel;
 import elte.games.model.core.enums.*;
 import elte.games.model.core.map.Facility;
 
@@ -53,29 +54,59 @@ public class Truck extends Vehicle {
         // If either is true, slam on the brakes!
         return canDropOff || canPickUp;
     }
+    // 1. Update the signature to catch the GameModel
     @Override
-    public void interactWithFacility(Facility facility){
-        if (facility == null || allowedCargo == null)return;
-        //unload first
+    public void interactWithFacility(Facility facility, GameModel model){
+        if (facility == null || allowedCargo == null) return;
+
+        // UNLOAD FIRST
         if(currentCargoAmt > 0){
             int droppedOff = facility.acceptDelivery(allowedCargo, currentCargoAmt);
             currentCargoAmt -= droppedOff;
+
             if (droppedOff > 0){
-                System.out.println(type + " dropped off " + droppedOff + " " + allowedCargo + " at " + facility.getName());
+                System.out.println(getTruckType() + " dropped off " + droppedOff + " " + allowedCargo + " at " + facility.getName());
+
+                // --- THE ECONOMY PAYOUT ---
+                long payout = calculateDeliveryValue(allowedCargo, droppedOff);
+                model.getEconomy().addIncome(payout, TransactionType.CARGO_DELIVERY);
+                // --------------------------
             }
         }
-        //load second
+
+        // LOAD SECOND
         if(currentCargoAmt < maxCapacity){
-            int spaceLeft = maxCapacity  - currentCargoAmt;
+            int spaceLeft = maxCapacity - currentCargoAmt;
             int pickedUp = facility.provideCargo(allowedCargo, spaceLeft);
             currentCargoAmt += pickedUp;
 
             if (pickedUp > 0) {
-                System.out.println(type + " picked up " + pickedUp + " " + allowedCargo + " at " + facility.getName());
+                System.out.println(getTruckType() + " picked up " + pickedUp + " " + allowedCargo + " at " + facility.getName());
             }
         }
     }
 
+    // 2. Add the pricing calculator anywhere inside Truck.java
+    private long calculateDeliveryValue(CargoType type, int amount) {
+        long valuePerUnit = 50L;
+        switch (type) {
+            case TIN_PAPER:
+            case WOOD:
+            case IRON:
+                valuePerUnit = 100L;
+                break;
+            case PROCESSED_PAPER:
+            case STEEL:
+                valuePerUnit = 350L;
+                break;
+            case FURNITURE:
+                valuePerUnit = 800L;
+                break;
+            default:
+                break;
+        }
+        return valuePerUnit * amount;
+    }
 
     public int getCurrentCargoAmt() { return currentCargoAmt; }
     public int getMaxCapacity() { return maxCapacity; }

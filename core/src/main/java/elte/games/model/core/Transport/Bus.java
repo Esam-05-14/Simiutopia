@@ -1,5 +1,6 @@
 package elte.games.model.core.Transport;
 
+import elte.games.model.core.GameModel;
 import elte.games.model.core.enums.*;
 import elte.games.model.core.map.Facility;
 
@@ -24,7 +25,7 @@ public class Bus extends Vehicle {
     }
 
     @Override
-    public void interactWithFacility(Facility facility) {
+    public void interactWithFacility(Facility facility, GameModel model) {
         return;
     }
 
