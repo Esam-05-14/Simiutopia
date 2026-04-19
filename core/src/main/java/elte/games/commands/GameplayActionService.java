@@ -87,13 +87,13 @@ public final class GameplayActionService implements GameplayCommands {
             return ActionResult.fail("Insufficient funds! " + type.name() + " bridge costs $" + totalCost + ".");
         }
 
-        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
+
 
         // Determine orientation from the path
         boolean isHorizontal = path.size() >= 2
             && path.get(0).y() == path.get(path.size() - 1).y();
         model.getEconomy().deductExpense(totalCost, TransactionType.BRIDGE_COST);
-        commitPath(path);
+//        commitPath(path);
 
         // Place tiles: roads on land, typed bridge tiles on water
         elte.games.model.core.map.Map map = model.getMap();

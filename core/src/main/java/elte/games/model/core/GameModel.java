@@ -60,8 +60,13 @@ public class GameModel {
     public long getTotalDailyMaintenance(){
         return totalDailyMaintenance;
     }
+    public void setEconomy(EconomyManager economy) {
+        this.economy = economy;
+    }
 
-
+    public void setMap(Map map){
+        this.map = map;
+    }
     public void setGameName(String gameName) {
         this.gameName = gameName;
     }

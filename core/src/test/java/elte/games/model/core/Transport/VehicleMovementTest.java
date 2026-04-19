@@ -32,6 +32,7 @@ class VehicleMovementTest {
         map.setWidth(10);
         map.setHeight(10);
         model = new GameModel();
+        model.setMap(map);
 
 
         Tile[][] tiles = new Tile[10][10];
