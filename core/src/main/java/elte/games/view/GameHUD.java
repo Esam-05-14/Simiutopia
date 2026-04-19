@@ -1,11 +1,9 @@
 package elte.games.view;
 
-import com.badlogic.gdx.Game;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.InputProcessor;
-import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.*;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -35,10 +33,39 @@ public class GameHUD {
         this.stage = new Stage();
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
+        // --- NEW: Global Keyboard Listener for the UI ---
+        stage.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (keycode == Input.Keys.ESCAPE) {
+
+                    // RULE 3: If the menu is already open, just close it.
+                    if (pauseMenuWindow.isVisible()) {
+                        togglePauseMenu();
+                        return true; // Input handled!
+                    }
+
+                    // RULE 1: If holding a tool, cancel it and go back to CAMERA_DRAG
+                    if (GameHUD.this.inputHandler.getCurrentMode() != InputHandler.InputMode.CAMERA_DRAG) {
+                        GameHUD.this.inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, null);
+
+                        // Reset the text on the Stop button just in case they were using it
+                        syncStopModeIndicator(false);
+
+                        System.out.println("Tool canceled via Escape key.");
+                        return true; // Input handled!
+                    }
+
+                    // RULE 2: No tools active, menu is closed. Open the Pause Menu!
+                    togglePauseMenu();
+                    return true; // Input handled!
+                }
+                return false; // Not the escape key, let other systems handle it
+            }
+        });
+
         buildHUD();
         buildPauseMenu();
-
-        // TODO: Initialize fonts, money labels, and build menus
     }
 
     public void setInputHandler(InputHandler inputHandler) {
@@ -219,7 +246,7 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 SaveManager saveManager = new SaveManager();
-                saveManager.saveGame(inputHandler.getModel(), "save_slot_1");
+                saveManager.saveGame(inputHandler.getModel(), inputHandler.getModel().getGameName());
             }
         });
         // Click listener to actually exit the game
@@ -256,7 +283,21 @@ public class GameHUD {
     }
 
     public void togglePauseMenu(){
-        pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
+        boolean willBeVisible = !pauseMenuWindow.isVisible();
+        pauseMenuWindow.setVisible(willBeVisible);
+
+        // Sync the GameLoop with the Menu!
+        if (willBeVisible) {
+            // Menu is opening: Pause the game if it is currently running
+            if (gameLoop.isRunning()) {
+                gameLoop.togglePause();
+            }
+        } else {
+            // Menu is closing (Resume): Unpause the game if it is currently paused
+            if (!gameLoop.isRunning()) {
+                gameLoop.togglePause();
+            }
+        }
     }
 
     public void updateDateLabel(String currentFormattedDate) {

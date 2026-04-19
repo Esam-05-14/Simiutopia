@@ -25,6 +25,7 @@ public class GameModel {
     private EconomyManager economy;
 
     public long MAP_SEED = 12345L;
+    private String gameName;
 
     public GameModel() {
         this.time = new GameTime();
@@ -37,6 +38,14 @@ public class GameModel {
 
         // Add a starting test truck (from Mohanned's branch)
         //this.vehicles.add(new Truck(40, 30, TruckType.PAPER_TRUCK, CargoType.PROCESSED_PAPER));
+    }
+
+    public void setGameName(String gameName) {
+        this.gameName = gameName;
+    }
+
+    public String getGameName() {
+        return gameName;
     }
 
     public void update(float scaledDelta) {

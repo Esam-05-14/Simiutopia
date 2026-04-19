@@ -56,11 +56,12 @@ public class NewGameScreen implements Screen {
         startGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                String name = cityNameInput.getText();
+                String name = !cityNameInput.getText().isEmpty() ? cityNameInput.getText() : "cityname";
                 System.out.println("Starting world: " + name);
-
+                GameModel m = new GameModel();
+                m.setGameName(name);
                 // This successfully triggers the procedural map generation!
-                ((Game) Gdx.app.getApplicationListener()).setScreen(new GameScreen(mainGame,new GameModel()));
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new GameScreen(mainGame,m));
             }
         });
 

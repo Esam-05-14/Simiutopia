@@ -16,6 +16,10 @@ import java.util.List;
 
 public class InputHandler extends InputAdapter {
 
+    public InputMode getCurrentMode() {
+        return currentMode;
+    }
+
     // --- UNIFIED STATE MACHINE ---
     public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP, ASSIGN_ROUTE }
     private InputMode currentMode = InputMode.CAMERA_DRAG;
