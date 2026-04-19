@@ -1,6 +1,6 @@
 package elte.games.model.core.Economy;
 
-import elte.games.model.core.enums.TransactionType;
+import elte.games.enums.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

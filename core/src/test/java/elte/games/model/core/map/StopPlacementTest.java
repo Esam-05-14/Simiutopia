@@ -1,7 +1,7 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.FacilityType;
+import elte.games.enums.CargoType;
+import elte.games.enums.FacilityType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

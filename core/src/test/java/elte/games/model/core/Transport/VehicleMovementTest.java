@@ -1,9 +1,10 @@
 package elte.games.model.core.Transport;
 
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.FacilityType;
-import elte.games.model.core.enums.TruckType;
-import elte.games.model.core.enums.VehicleState;
+import elte.games.enums.CargoType;
+import elte.games.enums.FacilityType;
+import elte.games.enums.TruckType;
+import elte.games.enums.VehicleState;
+import elte.games.model.core.GameModel;
 import elte.games.model.core.map.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ class VehicleMovementTest {
 
     private Map map;
     private Truck truck;
+    GameModel model;
 
     /**
      * Builds a 10x10 grass map with a horizontal road from (1,5) to (8,5),
@@ -29,6 +31,8 @@ class VehicleMovementTest {
         map = new Map();
         map.setWidth(10);
         map.setHeight(10);
+        model = new GameModel();
+
 
         Tile[][] tiles = new Tile[10][10];
         for (int y = 0; y < 10; y++) {
@@ -79,7 +83,7 @@ class VehicleMovementTest {
     void truckWithNoRouteStaysIdle() {
         // Place truck on a mid-road tile with no stop to avoid triggering checkStopAndLoad
         Truck midTruck = new Truck(4, 5, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
-        midTruck.update(0.5f, map);
+        midTruck.update(0.5f, model);
         assertEquals(VehicleState.IDLE, midTruck.state);
     }
 
@@ -105,7 +109,7 @@ class VehicleMovementTest {
 
         // Simulate several ticks — truck should start moving toward stop 2
         for (int i = 0; i < 20; i++) {
-            truck.update(0.5f, map);
+            truck.update(0.5f, model);
         }
 
         // Truck should have moved east from x=1
@@ -122,7 +126,7 @@ class VehicleMovementTest {
 
         // Simulate enough ticks to reach stop 2 at (8,5)
         for (int i = 0; i < 100; i++) {
-            truck.update(0.4f, map);
+            truck.update(0.4f, model);
             if (truck.state == VehicleState.LOADING) {
                 break;
             }
@@ -143,13 +147,13 @@ class VehicleMovementTest {
 
         // Drive to a stop and enter LOADING
         for (int i = 0; i < 100; i++) {
-            truck.update(0.4f, map);
+            truck.update(0.4f, model);
             if (truck.state == VehicleState.LOADING) break;
         }
         assertEquals(VehicleState.LOADING, truck.state);
 
         // Wait out the MAX_WAIT_TIME (2.0 seconds)
-        truck.update(2.1f, map);
+        truck.update(2.1f, model);
         assertEquals(VehicleState.MOVING, truck.state);
     }
 
@@ -173,8 +177,8 @@ class VehicleMovementTest {
 
         // Simulate a few ticks
         for (int i = 0; i < 10; i++) {
-            truck.update(0.4f, map);
-            truck2.update(0.4f, map);
+            truck.update(0.4f, model);
+            truck2.update(0.4f, model);
         }
 
         // Both trucks should have moved from their starting positions
@@ -197,7 +201,7 @@ class VehicleMovementTest {
 
         // Update a few times — should not crash, should go IDLE
         for (int i = 0; i < 5; i++) {
-            isolated.update(0.4f, map);
+            isolated.update(0.4f, model);
         }
         assertEquals(VehicleState.IDLE, isolated.state);
     }

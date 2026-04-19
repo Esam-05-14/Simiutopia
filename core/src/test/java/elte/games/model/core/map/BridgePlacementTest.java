@@ -1,10 +1,10 @@
 package elte.games.model.core.map;
 
 import elte.games.model.core.GameModel;
-import elte.games.model.core.commands.ActionResult;
-import elte.games.model.core.commands.GameplayActionService;
-import elte.games.model.core.commands.GridPoint;
-import elte.games.model.core.enums.BridgeType;
+import elte.games.commands.ActionResult;
+import elte.games.commands.GameplayActionService;
+import elte.games.commands.GridPoint;
+import elte.games.enums.BridgeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

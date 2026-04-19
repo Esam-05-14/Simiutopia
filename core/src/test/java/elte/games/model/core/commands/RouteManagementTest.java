@@ -1,10 +1,12 @@
 package elte.games.model.core.commands;
 
+import elte.games.commands.ActionResult;
+import elte.games.commands.GameplayActionService;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
-import elte.games.model.core.enums.CargoType;
-import elte.games.model.core.enums.FacilityType;
+import elte.games.enums.CargoType;
+import elte.games.enums.FacilityType;
 import elte.games.model.core.map.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

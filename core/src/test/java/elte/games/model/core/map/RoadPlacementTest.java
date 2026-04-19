@@ -1,6 +1,6 @@
 package elte.games.model.core.map;
 
-import elte.games.model.core.enums.TileType;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -73,8 +73,8 @@ class RoadPlacementTest {
 
         // road1 is at y=5, road2 is at y=6
         // In addRoadByCoordinates: y-1 neighbor gets SOUTH, y+1 neighbor gets NORTH
-        assertTrue(road1.getConnections().contains(elte.games.model.core.enums.Direction.NORTH));
-        assertTrue(road2.getConnections().contains(elte.games.model.core.enums.Direction.SOUTH));
+        assertTrue(road1.getConnections().contains(elte.games.enums.Direction.NORTH));
+        assertTrue(road2.getConnections().contains(elte.games.enums.Direction.SOUTH));
     }
 
     @Test
@@ -94,7 +94,7 @@ class RoadPlacementTest {
         map.removeRoadByCoordinates(5, 5);
 
         RoadTile remaining = (RoadTile) map.getTile(5, 6);
-        assertFalse(remaining.getConnections().contains(elte.games.model.core.enums.Direction.SOUTH));
+        assertFalse(remaining.getConnections().contains(elte.games.enums.Direction.SOUTH));
     }
 
     @Test

@@ -3,6 +3,7 @@ package elte.games.model.core.Transport;
 import elte.games.enums.CargoType;
 import elte.games.enums.FacilityType;
 import elte.games.enums.TruckType;
+import elte.games.model.core.GameModel;
 import elte.games.model.core.map.Facility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,8 +85,8 @@ class TruckTest {
         Facility f = new Facility(10,"faciltiy", new ArrayList<>(), FacilityType.PAPER_FACTORY, CargoType.PROCESSED_PAPER, CargoType.TIN_PAPER,50 , 50 ,0.1f);
         Truck c = new Truck(10,13,TruckType.PAPER_TRUCK, null);
         c.cheatFillCargo();
-        c.interactWithFacility(null);
-        c.interactWithFacility(f);
+        c.interactWithFacility(null, new GameModel());
+        c.interactWithFacility(f, new GameModel());
         assertEquals(50, c.getCurrentCargoAmt());
 
     }
@@ -100,7 +101,7 @@ class TruckTest {
         truck.cheatFillCargo();
 
         // Act
-        truck.interactWithFacility(f);
+        truck.interactWithFacility(f, new GameModel());
 
         // Assert: Truck dropped off all 50. Facility input went from 20 to 70.
         assertEquals(0, truck.getCurrentCargoAmt(), "Truck should be empty after drop off");
@@ -117,7 +118,7 @@ class TruckTest {
         truck.cheatFillCargo();
 
         // Act
-        truck.interactWithFacility(f);
+        truck.interactWithFacility(f, new GameModel());
 
         // Assert: Truck dropped off 10. It keeps the remaining 40. Facility caps at 30.
         assertEquals(40, truck.getCurrentCargoAmt(), "Truck should keep remaining cargo if facility is full");
@@ -133,7 +134,7 @@ class TruckTest {
         // truck2 wants PROCESSED_PAPER and starts empty (0)
 
         // Act
-        truck2.interactWithFacility(f);
+        truck2.interactWithFacility(f, new GameModel());
 
         // Assert: Truck picked up all 20. Facility output is now 0.
         assertEquals(20, truck2.getCurrentCargoAmt(), "Truck should pick up the 20 available cargo");
@@ -155,7 +156,7 @@ class TruckTest {
         // truck2 wants PROCESSED_PAPER. It starts empty (0) and has a max capacity of 50.
 
         // Act
-        truck2.interactWithFacility(f);
+        truck2.interactWithFacility(f, new GameModel());
 
         // Assert: Truck hits its max capacity of 50. Facility still has 30 leftover (80 - 50).
         assertEquals(50, truck2.getCurrentCargoAmt(), "Truck should cap at its max capacity");
