@@ -12,8 +12,13 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import elte.games.model.core.Economy.EconomyManager;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
+import elte.games.model.core.Transport.Stop;
+import elte.games.model.core.commands.ActionResult;
 import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.GameSpeed;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameHUD {
     private Stage stage;
@@ -29,6 +34,9 @@ public class GameHUD {
     private Label detailsLabel;
     private TextButton assignStopBtn;
     private Table pauseMenuWindow;
+    private Table routeDialog;
+    private Table routeNamingDialog;
+    private Table dealershipDialog;
     private boolean gameOverDisplayed = false;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
@@ -156,8 +164,7 @@ public class GameHUD {
         assignRouteBtn.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-
-                inputHandler.toggleAssignRouteMode();
+                showRouteNamingDialog();
             }
         });
 
@@ -167,9 +174,7 @@ public class GameHUD {
         buyVehicleBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
-                if (inputHandler != null) {
-                    inputHandler.setMode(InputHandler.InputMode.SPAWN_VEHICLE, null);
-                }
+                showDealershipDialog();
             }
         });
         bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
@@ -251,6 +256,339 @@ public class GameHUD {
         stage.addActor(pauseMenuWindow);
     }
 
+    private void showRouteNamingDialog() {
+        // Remove any prior naming dialog
+        if (routeNamingDialog != null) {
+            routeNamingDialog.remove();
+            routeNamingDialog = null;
+        }
+
+        routeNamingDialog = new Table();
+        routeNamingDialog.setFillParent(true);
+        routeNamingDialog.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+        routeNamingDialog.addListener(new ClickListener() {});
+
+        Table popup = new Table(skin);
+        popup.setBackground("default-window");
+        popup.pad(20);
+
+        Label title = new Label("Name Your Route", skin);
+        title.setColor(Color.WHITE);
+        popup.add(title).padBottom(10).row();
+
+        TextField nameField = new TextField("", skin);
+        popup.add(nameField).width(220).padBottom(5).row();
+
+        Label errorLabel = new Label("", skin);
+        errorLabel.setColor(Color.RED);
+        popup.add(errorLabel).padBottom(10).row();
+
+        Table buttons = new Table();
+        TextButton okBtn = new TextButton("Next", skin);
+        TextButton cancelBtn = new TextButton("Cancel", skin);
+
+        okBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                String error = inputHandler.validateRouteName(nameField.getText());
+                if (error != null) {
+                    errorLabel.setText(error);
+                    return;
+                }
+                String validName = nameField.getText().trim();
+                routeNamingDialog.remove();
+                routeNamingDialog = null;
+                showRouteAssignmentDialog(validName);
+            }
+        });
+
+        cancelBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                routeNamingDialog.remove();
+                routeNamingDialog = null;
+            }
+        });
+
+        buttons.add(okBtn).width(100).height(40).padRight(10);
+        buttons.add(cancelBtn).width(100).height(40);
+        popup.add(buttons);
+
+        routeNamingDialog.add(popup);
+        stage.addActor(routeNamingDialog);
+        stage.setKeyboardFocus(nameField);
+    }
+
+    private void showRouteAssignmentDialog() {
+        showRouteAssignmentDialog("Route " + System.currentTimeMillis() % 1000);
+    }
+
+    private void showRouteAssignmentDialog(String routeName) {
+        // Remove any existing dialog first
+        hideRouteAssignmentDialog();
+
+        List<Stop> availableStops = inputHandler.getAvailableStops();
+
+        // Full-screen transparent blocker to capture clicks outside the popup
+        routeDialog = new Table();
+        routeDialog.setFillParent(true);
+        routeDialog.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+        routeDialog.addListener(new ClickListener() {
+            // Intentionally empty — absorbs clicks behind the popup
+        });
+
+        // Centered fixed-size popup window
+        Table popup = new Table(skin);
+        popup.setBackground("default-window");
+        popup.pad(20);
+
+        Table content = new Table();
+        Label titleLabel = new Label("Assign Route", skin);
+        titleLabel.setColor(Color.WHITE);
+        content.add(titleLabel).padBottom(15).row();
+
+        if (availableStops == null || availableStops.isEmpty()) {
+            Label emptyLabel = new Label("No stops placed yet.\nPlace stops on the map first.", skin);
+            content.add(emptyLabel).padBottom(15).row();
+
+            TextButton closeBtn = new TextButton("Close", skin);
+            closeBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    hideRouteAssignmentDialog();
+                }
+            });
+            content.add(closeBtn).width(150).height(40);
+        } else {
+            Label instructionLabel = new Label("Click stops to add them to the route in order:", skin);
+            content.add(instructionLabel).padBottom(10).row();
+
+            // Two-panel layout: available stops (left) and selected route (right)
+            Table panels = new Table();
+
+            // Left panel: available stops
+            Table leftPanel = new Table();
+            Label availableLabel = new Label("Available Stops", skin);
+            leftPanel.add(availableLabel).padBottom(5).row();
+
+            Table availableList = new Table();
+            ScrollPane availableScroll = new ScrollPane(availableList, skin);
+            availableScroll.setFadeScrollBars(false);
+            leftPanel.add(availableScroll).width(200).height(250);
+
+            // Right panel: selected route order
+            Table rightPanel = new Table();
+            Label selectedLabel = new Label("Route Order", skin);
+            rightPanel.add(selectedLabel).padBottom(5).row();
+
+            Table selectedList = new Table();
+            ScrollPane selectedScroll = new ScrollPane(selectedList, skin);
+            selectedScroll.setFadeScrollBars(false);
+            rightPanel.add(selectedScroll).width(200).height(250);
+
+            panels.add(leftPanel).padRight(15);
+            panels.add(rightPanel);
+            content.add(panels).padBottom(15).row();
+
+            // Feedback label for validation messages
+            Label feedbackLabel = new Label("", skin);
+            feedbackLabel.setColor(Color.RED);
+            content.add(feedbackLabel).padBottom(10).row();
+
+            // Shared mutable state for the dialog
+            List<Stop> selectedStops = new ArrayList<>();
+
+            // Initial population
+            refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+
+            // Buttons
+            Table buttonRow = new Table();
+            TextButton confirmBtn = new TextButton("Confirm", skin);
+            TextButton cancelBtn = new TextButton("Cancel", skin);
+
+            confirmBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    if (selectedStops.size() < 2) {
+                        feedbackLabel.setText("Add at least 2 stops to the route!");
+                        return;
+                    }
+                    inputHandler.createRouteFromStops(routeName, selectedStops);
+                    hideRouteAssignmentDialog();
+                }
+            });
+
+            cancelBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    hideRouteAssignmentDialog();
+                }
+            });
+
+            buttonRow.add(confirmBtn).width(150).height(40).padRight(10);
+            buttonRow.add(cancelBtn).width(150).height(40);
+            content.add(buttonRow);
+        }
+
+        popup.add(content);
+        routeDialog.add(popup);
+        stage.addActor(routeDialog);
+    }
+
+    private void hideRouteAssignmentDialog() {
+        if (routeDialog != null) {
+            routeDialog.remove();
+            routeDialog = null;
+        }
+    }
+
+    private void showDealershipDialog() {
+        if (dealershipDialog != null) {
+            dealershipDialog.remove();
+            dealershipDialog = null;
+        }
+
+        dealershipDialog = new Table();
+        dealershipDialog.setFillParent(true);
+        dealershipDialog.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+        dealershipDialog.addListener(new ClickListener() {});
+
+        Table popup = new Table(skin);
+        popup.setBackground("default-window");
+        popup.pad(20);
+
+        Label title = new Label("Vehicle Dealership", skin);
+        title.setColor(Color.WHITE);
+        popup.add(title).colspan(2).padBottom(15).row();
+
+        // Type dropdown
+        SelectBox<String> classSelect = new SelectBox<>(skin);
+        classSelect.setItems("Truck", "Van", "Bus");
+        popup.add(new Label("Type:", skin)).left().padRight(10);
+        popup.add(classSelect).width(160).padBottom(8).row();
+
+        // Cargo dropdown
+        SelectBox<String> cargoSelect = new SelectBox<>(skin);
+        cargoSelect.setItems("WOOD", "IRON", "STEEL", "TIN_PAPER", "PROCESSED_PAPER", "FURNITURE");
+        popup.add(new Label("Cargo:", skin)).left().padRight(10);
+        popup.add(cargoSelect).width(160).padBottom(8).row();
+
+        // Level dropdown
+        SelectBox<String> levelSelect = new SelectBox<>(skin);
+        levelSelect.setItems("Level 1", "Level 2");
+        popup.add(new Label("Level:", skin)).left().padRight(10);
+        popup.add(levelSelect).width(160).padBottom(8).row();
+
+        // Route dropdown
+        SelectBox<String> routeSelect = new SelectBox<>(skin);
+        java.util.List<String> routeNames = inputHandler.getAllRouteNames();
+        if (routeNames.isEmpty()) {
+            routeSelect.setItems("(No routes saved)");
+            routeSelect.setDisabled(true);
+        } else {
+            routeSelect.setItems(routeNames.toArray(new String[0]));
+        }
+        popup.add(new Label("Route:", skin)).left().padRight(10);
+        popup.add(routeSelect).width(160).padBottom(15).row();
+
+        // Disable cargo when Bus is selected
+        classSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                cargoSelect.setDisabled("Bus".equals(classSelect.getSelected()));
+            }
+        });
+
+        // Feedback label
+        Label feedbackLabel = new Label("", skin);
+        feedbackLabel.setColor(Color.RED);
+        popup.add(feedbackLabel).colspan(2).padBottom(8).row();
+
+        // Buttons
+        Table buttons = new Table();
+        TextButton confirmBtn = new TextButton("Confirm", skin);
+        TextButton cancelBtn = new TextButton("Cancel", skin);
+
+        confirmBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (routeSelect.isDisabled()) {
+                    feedbackLabel.setText("Create a route first!");
+                    return;
+                }
+                ActionResult result = inputHandler.spawnVehicleOnRoute(
+                    classSelect.getSelected(),
+                    cargoSelect.getSelected(),
+                    levelSelect.getSelected(),
+                    routeSelect.getSelected()
+                );
+                if (result.success()) {
+                    dealershipDialog.remove();
+                    dealershipDialog = null;
+                } else {
+                    feedbackLabel.setText(result.message());
+                }
+            }
+        });
+
+        cancelBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                dealershipDialog.remove();
+                dealershipDialog = null;
+            }
+        });
+
+        buttons.add(confirmBtn).width(140).height(40).padRight(10);
+        buttons.add(cancelBtn).width(100).height(40);
+        popup.add(buttons).colspan(2);
+
+        dealershipDialog.add(popup);
+        stage.addActor(dealershipDialog);
+    }
+
+    private void refreshLists(List<Stop> availableStops, List<Stop> selectedStops,
+                              Table availableList, Table selectedList, Label feedbackLabel) {
+        // Rebuild available list
+        availableList.clear();
+        for (Stop stop : availableStops) {
+            String label = stop.getDisplayName();
+            if (stop.getNearbyTargetName() != null && !stop.getNearbyTargetName().isEmpty()) {
+                label += " (" + stop.getNearbyTargetName() + ")";
+            }
+            TextButton addBtn = new TextButton("+ " + label, skin);
+            addBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    selectedStops.add(stop);
+                    refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+                }
+            });
+            availableList.add(addBtn).left().fillX().padBottom(3).row();
+        }
+
+        // Rebuild selected list
+        selectedList.clear();
+        for (int i = 0; i < selectedStops.size(); i++) {
+            Stop s = selectedStops.get(i);
+            String text = (i + 1) + ". " + s.getDisplayName();
+            TextButton removeBtn = new TextButton(text + "  [x]", skin);
+            final int index = i;
+            removeBtn.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    selectedStops.remove(index);
+                    refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
+                }
+            });
+            selectedList.add(removeBtn).left().fillX().padBottom(3).row();
+        }
+        if (selectedStops.isEmpty()) {
+            selectedList.add(new Label("(empty)", skin)).left();
+        }
+        feedbackLabel.setText("");
+    }
+
     public void togglePauseMenu(){
         pauseMenuWindow.setVisible(!pauseMenuWindow.isVisible());
     }
@@ -269,6 +607,14 @@ public class GameHUD {
         if (assignStopBtn != null) {
             assignStopBtn.setText(isEnabled ? "Stop ON" : "Assign Stop");
         }
+    }
+
+    public void updateRouteInfo(String routeSummary) {
+        if (detailsLabel == null) return;
+        String routeLine = (routeSummary == null)
+            ? "Pending Route: None"
+            : "Pending Route:\n" + routeSummary;
+        detailsLabel.setText("Details:\nVehicles: 0\nMaintenance: $0\nProfit: $0\n" + routeLine);
     }
 
     public void render() {

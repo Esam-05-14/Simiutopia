@@ -2,13 +2,25 @@ package elte.games.model.core.commands;
 
 import com.badlogic.gdx.math.Vector2;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Bus;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.RoadPathfinder;
+import elte.games.model.core.Transport.Van;
+import elte.games.model.core.Transport.Vehicle;
+import elte.games.model.core.enums.BridgeType;
 import elte.games.model.core.enums.CargoType;
 import elte.games.model.core.enums.TransactionType;
 import elte.games.model.core.enums.TruckType;
 import elte.games.model.core.map.*;
+import elte.games.model.core.enums.VanType;
+import elte.games.model.core.map.BridgeTile;
+import elte.games.model.core.map.CityTile;
+import elte.games.model.core.map.FacilityTile;
+import elte.games.model.core.map.RoadTile;
+import elte.games.model.core.map.Tile;
+import elte.games.model.core.map.WaterTile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,24 +76,44 @@ public final class GameplayActionService implements GameplayCommands {
     }
 
     @Override
-    public ActionResult buildBridgePath(List<GridPoint> path) {
-        ActionResult validation = validateBridgePath(path);
+    public ActionResult buildBridgePath(List<GridPoint> path, BridgeType type) {
+        if (type == null) {
+            return ActionResult.fail("Bridge placement failed: no bridge type selected.");
+        }
+
+        ActionResult validation = validateBridgePath(path, type);
         if (!validation.success()) {
             return validation;
         }
 
-        // Bridges are expensive! ($1,000 per tile)
-        long costPerTile = 1000L;
+        long costPerTile = type.getCostPerTile();
         long totalCost = path.size() * costPerTile;
 
         if (model.getEconomy().getBalance() < totalCost) {
-            return ActionResult.fail("Insufficient funds! Bridge costs $" + totalCost + ".");
+            return ActionResult.fail("Insufficient funds! " + type.name() + " bridge costs $" + totalCost + ".");
         }
 
+        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
+
+        // Determine orientation from the path
+        boolean isHorizontal = path.size() >= 2
+            && path.get(0).y() == path.get(path.size() - 1).y();
         model.getEconomy().deductExpense(totalCost, TransactionType.BRIDGE_COST);
         commitPath(path);
 
-        return ActionResult.ok("Bridge built successfully for $" + totalCost + ".");
+        // Place tiles: roads on land, typed bridge tiles on water
+        elte.games.model.core.map.Map map = model.getMap();
+        for (GridPoint p : path) {
+            Tile tile = map.getTile(p.x(), p.y());
+            if (tile instanceof WaterTile) {
+                map.setTile(p.x(), p.y(), new BridgeTile(p.x(), p.y(), type, isHorizontal));
+            } else {
+                map.addRoadByCoordinates(p.x(), p.y());
+            }
+        }
+        map.updateAllRoadConnections();
+
+        return ActionResult.ok(type.name() + " bridge built for $" + totalCost + ".");
     }
 
     @Override
@@ -121,9 +153,130 @@ public final class GameplayActionService implements GameplayCommands {
         model.addVehicle(deliveryTruck);
 
 
-
         pendingRoute = null;
         return ActionResult.ok("Vroom! Vehicle spawned and routing successfully at " + x + ", " + y+" with cost " + vehicleCost + "." );
+    }
+
+    @Override
+    public ActionResult spawnVehicle(int x, int y, String vehicleClass, String cargo, String level, String routeName) {
+        if (!(model.getMap().getTile(x, y) instanceof RoadTile)) {
+            return ActionResult.fail("Vehicles can only be spawned on roads!");
+        }
+        if (model.hasVehicleAt(x, y)) {
+            return ActionResult.fail("A vehicle is already here!");
+        }
+
+        // Find the saved route by name
+        Route template = null;
+        for (Route r : model.getAllRoutes()) {
+            if (r.getName().equals(routeName)) {
+                template = r;
+                break;
+            }
+        }
+        if (template == null || template.getStopCount() < 2) {
+            return ActionResult.fail("Route '" + routeName + "' not found or has fewer than 2 stops.");
+        }
+
+        long vehicleCost = 15000L;
+        if (model.getEconomy().getBalance() < vehicleCost) {
+            return ActionResult.fail("Cannot afford vehicle! Need $" + vehicleCost);
+        }
+        model.getEconomy().deductExpense(vehicleCost, TransactionType.VEHICLE_PURCHASE);
+
+        // Copy the route so each vehicle gets its own instance
+        Route vehicleRoute = new Route(template.getName());
+        for (int i = 0; i < template.getStopCount(); i++) {
+            vehicleRoute.addStop(template.getStop(i));
+        }
+
+        // Create the vehicle based on class
+        CargoType selectedCargo = CargoType.PASSENGERS;
+        if (!"Bus".equals(vehicleClass)) {
+            selectedCargo = CargoType.valueOf(cargo);
+        }
+
+        Vehicle newVehicle;
+        if ("Van".equals(vehicleClass)) {
+            VanType vType = mapCargoToVanType(selectedCargo);
+            newVehicle = new Van(x, y, vType, selectedCargo);
+        } else if ("Bus".equals(vehicleClass)) {
+            newVehicle = new Bus(x, y);
+        } else {
+            TruckType tType = mapCargoToTruckType(selectedCargo);
+            Truck truck = new Truck(x, y, tType, selectedCargo);
+            truck.cheatFillCargo();
+            newVehicle = truck;
+        }
+
+        newVehicle.setRoute(vehicleRoute);
+        model.addVehicle(newVehicle);
+
+        return ActionResult.ok(level + " " + vehicleClass + " spawned on route '" + routeName + "' for $" + vehicleCost + ".");
+    }
+
+    @Override
+    public ActionResult spawnVehicleOnRoute(String vehicleClass, String cargo, String level, String routeName) {
+        // Find the route
+        Route template = null;
+        for (Route r : model.getAllRoutes()) {
+            if (r.getName().equals(routeName)) {
+                template = r;
+                break;
+            }
+        }
+        if (template == null || template.getStopCount() < 2) {
+            return ActionResult.fail("Route '" + routeName + "' not found or has fewer than 2 stops.");
+        }
+
+        // Auto-pick spawn location: first stop in the route
+        Stop firstStop = template.getStop(0);
+        int spawnX = firstStop.getGridX();
+        int spawnY = firstStop.getGridY();
+
+        if (!(model.getMap().getTile(spawnX, spawnY) instanceof RoadTile)) {
+            return ActionResult.fail("First stop tile is not a valid road. Cannot spawn here.");
+        }
+        if (model.hasVehicleAt(spawnX, spawnY)) {
+            return ActionResult.fail("Another vehicle is already at the first stop. Try again later.");
+        }
+
+        // Check route connectivity: verify a path exists between each consecutive pair of stops
+        elte.games.model.core.map.Map map = model.getMap();
+        for (int i = 0; i < template.getStopCount() - 1; i++) {
+            Stop from = template.getStop(i);
+            Stop to = template.getStop(i + 1);
+            java.util.List<Vector2> path = RoadPathfinder.findPath(
+                map, from.getGridX(), from.getGridY(), to.getGridX(), to.getGridY());
+            if (path == null || path.isEmpty()) {
+                return ActionResult.fail("No road connection between "
+                    + from.getDisplayName() + " and " + to.getDisplayName() + ". Fix roads first.");
+            }
+        }
+        // Also check last→first for circular routes
+        Stop last = template.getStop(template.getStopCount() - 1);
+        Stop first = template.getStop(0);
+        java.util.List<Vector2> loopPath = RoadPathfinder.findPath(
+            map, last.getGridX(), last.getGridY(), first.getGridX(), first.getGridY());
+        if (loopPath == null || loopPath.isEmpty()) {
+            return ActionResult.fail("No road connection between "
+                + last.getDisplayName() + " and " + first.getDisplayName() + ". Fix roads first.");
+        }
+
+        // All checks pass — delegate to the coordinate-based overload
+        return spawnVehicle(spawnX, spawnY, vehicleClass, cargo, level, routeName);
+    }
+
+    private TruckType mapCargoToTruckType(CargoType cargo) {
+        if (cargo == CargoType.WOOD || cargo == CargoType.FURNITURE) return TruckType.WOOD_TRUCK;
+        if (cargo == CargoType.IRON || cargo == CargoType.STEEL) return TruckType.STEEL_TRUCK;
+        return TruckType.PAPER_TRUCK;
+    }
+
+    private VanType mapCargoToVanType(CargoType cargo) {
+        if (cargo == CargoType.WOOD || cargo == CargoType.FURNITURE) return VanType.WOOD_VAN;
+        if (cargo == CargoType.IRON || cargo == CargoType.STEEL) return VanType.STEEL_VAN;
+        return VanType.PAPER_VAN;
     }
 
     @Override
@@ -156,7 +309,8 @@ public final class GameplayActionService implements GameplayCommands {
 
         return ActionResult.ok("Timber! Forest cleared for $" + clearCost + ".");
     }
-    private ActionResult validateBridgePath(List<GridPoint> path) {
+
+    private ActionResult validateBridgePath(List<GridPoint> path, BridgeType type) {
         if (path == null || path.size() < 3) {
             return ActionResult.fail("Bridge placement failed: bridge must connect land to land across water.");
         }
@@ -208,6 +362,11 @@ public final class GameplayActionService implements GameplayCommands {
         int waterSpan = lastWaterIndex - firstWaterIndex + 1;
         if (waterSpan < MIN_BRIDGE_WATER_SPAN_TILES) {
             return ActionResult.fail("Bridge placement failed: water span is too short for a valid crossing.");
+        }
+
+        if (waterSpan > type.getMaxDistance()) {
+            return ActionResult.fail("Bridge placement failed: water span is " + waterSpan
+                + " tiles. " + type.name() + " bridges support max " + type.getMaxDistance() + ".");
         }
 
         return ActionResult.ok("Bridge path valid.");
@@ -284,6 +443,57 @@ public final class GameplayActionService implements GameplayCommands {
         }
 
         return ActionResult.fail("There is no Stop at this location.");
+    }
+
+    @Override
+    public List<Stop> getAvailableStops() {
+        return model.getMap().getStops();
+    }
+
+    @Override
+    public ActionResult createRouteFromStops(String routeName, List<Stop> stops) {
+        if (routeName == null || routeName.trim().isEmpty()) {
+            return ActionResult.fail("Route name cannot be empty.");
+        }
+        if (model.isRouteNameTaken(routeName)) {
+            return ActionResult.fail("Route name '" + routeName + "' is already taken.");
+        }
+
+        // Build pendingRoute (live working copy for Buy Vehicle)
+        this.pendingRoute = new Route(routeName);
+        for (Stop s : stops) {
+            pendingRoute.addStop(s);
+        }
+
+        // Save a separate copy to persistent storage
+        Route saved = new Route(routeName);
+        for (Stop s : stops) {
+            saved.addStop(s);
+        }
+        model.addRoute(saved);
+
+        System.out.println("Route '" + routeName + "' created with " + stops.size() + " stops.");
+        return ActionResult.ok("Route '" + routeName + "' created with " + stops.size() + " stops.");
+    }
+
+    @Override
+    public String getPendingRouteSummary() {
+        if (pendingRoute == null || pendingRoute.getStopCount() == 0) {
+            return null;
+        }
+        int count = pendingRoute.getStopCount();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            Stop s = pendingRoute.getStop(i);
+            String name = s.getDisplayName();
+            if (name.length() > 12) {
+                name = name.substring(0, 9) + "...";
+            }
+            if (i > 0) sb.append(" > ");
+            sb.append(name);
+        }
+        sb.append(" (").append(count).append(" stops)");
+        return sb.toString();
     }
 
 }

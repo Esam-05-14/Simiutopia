@@ -81,6 +81,7 @@ public class GameScreen implements Screen {
         String currentTimeText = model.getTime().getFormattedDate();
         hud.updateDateLabel(currentTimeText);
         hud.syncStopModeIndicator(inputHandler.isStopPlacementModeEnabled());
+        hud.updateRouteInfo(inputHandler.getPendingRouteSummary());
         long currentBalance = model.getEconomy().getBalance();
         hud.updateMoneyLabel(currentBalance);
         hud.updateDetails( currentBalance,model.getStartingBalance(), model.getVehicles().size(),model.getTotalDailyMaintenance());
