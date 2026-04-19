@@ -30,6 +30,13 @@ public class GameScreen implements Screen {
 
         // 3. Initialize the HUD with the loop and input handler
         this.hud = new GameHUD(gameLoop, inputHandler);
+        hud.setMoneyClickListener(new Runnable() {
+            @Override
+            public void run() {
+                // Pass the economy manager directly to the HUD to build the menu!
+                hud.showEconomyMenu(model.getEconomy());
+            }
+        });
     }
 
     @Override

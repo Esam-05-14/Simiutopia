@@ -7,6 +7,7 @@ public enum TransactionType {
     MAINTENANCE,
     TICKET_SALES,
     CARGO_DELIVERY,
-    DEMOLITION_REFUND,
-    BRIDGE_COST
+    DEMOLITION,
+    BRIDGE_COST,
+    ROAD_COST
 }

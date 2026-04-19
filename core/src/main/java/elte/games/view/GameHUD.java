@@ -9,6 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import elte.games.model.core.Economy.EconomyManager;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
 import elte.games.model.core.enums.BridgeType;
@@ -359,6 +360,107 @@ public class GameHUD {
     }
     public boolean isGameOverDisplayed() {
         return gameOverDisplayed;
+    }
+
+
+//    ======================================================
+//                      ECONOMY MENU
+//    ======================================================
+private Table economyMenu;
+
+    public void showEconomyMenu(EconomyManager economy) {
+        // TOGGLE
+        if (economyMenu != null) {
+            economyMenu.remove();
+            economyMenu = null;
+            return;
+        }
+
+        economyMenu = new Table();
+        // Give it the same dark see-through background we used for the Game Over screen
+        com.badlogic.gdx.graphics.Pixmap pixmap = new com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+        pixmap.setColor(new com.badlogic.gdx.graphics.Color(0.1f, 0.1f, 0.1f, 0.9f)); // Dark gray, 90% opaque
+        pixmap.fill();
+        economyMenu.setBackground(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(new com.badlogic.gdx.graphics.Texture(pixmap)));
+        pixmap.dispose();
+
+        // Position it nicely on the screen (e.g., center-right)
+        economyMenu.setSize(300, 400);
+        economyMenu.setPosition(stage.getWidth() / 2f - 150, stage.getHeight() / 2f - 200);
+
+        // --- 1. TITLE & CLOSE BUTTON ---
+        Label title = new Label("Financial Dashboard", skin);
+        TextButton closeBtn = new TextButton("X", skin);
+        closeBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                economyMenu.remove();
+                economyMenu = null;
+            }
+        });
+
+        // --- 2. THE TAX SLIDER ---
+        // Slider(min, max, step, vertical, skin)
+        final com.badlogic.gdx.scenes.scene2d.ui.Slider taxSlider = new com.badlogic.gdx.scenes.scene2d.ui.Slider(0f, 0.50f, 0.01f, false, skin);
+        taxSlider.setValue(economy.getTaxRate()); // Set to current value
+
+        final Label taxLabel = new Label("Tax Rate: " + (int)(economy.getTaxRate() * 100) + "%", skin);
+
+        // Listen for the slider moving
+        taxSlider.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                float newRate = taxSlider.getValue();
+                taxLabel.setText("Tax Rate: " + (int)(newRate * 100) + "%");
+                economy.setTaxRate(newRate); // Instantly updates the backend!
+            }
+        });
+
+        // --- 3. THE TRANSACTION LEDGER ---
+        Table txTable = new Table();
+        java.util.List<elte.games.model.core.Economy.Transaction> history = economy.getTxHistory();
+
+        int count = 0;
+        for (int i = history.size() - 1; i >= 0 && count < 20; i--) {
+            elte.games.model.core.Economy.Transaction tx = history.get(i);
+
+            // Format: "Net Income: DELIVERY_INCOME [+$1500]"
+            String amountPrefix = tx.getAmount() > 0 ? "+$" : "-$";
+            Label txLabel = new Label(tx.getDescription() + " [" + amountPrefix + Math.abs(tx.getAmount()) + "]", skin);
+            txLabel.setColor(tx.getAmount() > 0 ? com.badlogic.gdx.graphics.Color.GREEN : com.badlogic.gdx.graphics.Color.RED);
+
+            txTable.add(txLabel).left().padBottom(5).row();
+            count++;
+        }
+
+        // Put the table inside a ScrollPane so the player can scroll through it!
+        com.badlogic.gdx.scenes.scene2d.ui.ScrollPane scrollPane = new com.badlogic.gdx.scenes.scene2d.ui.ScrollPane(txTable, skin);
+        scrollPane.setFadeScrollBars(false);
+
+        // --- 4. PACK IT ALL TOGETHER ---
+        Table header = new Table();
+        header.add(title).expandX().left();
+        header.add(closeBtn).right();
+
+        economyMenu.add(header).fillX().pad(10).row();
+        economyMenu.add(taxLabel).padTop(10).row();
+        economyMenu.add(taxSlider).width(250).padBottom(20).row();
+        economyMenu.add(new Label("Recent Transactions", skin)).padBottom(10).row();
+        economyMenu.add(scrollPane).width(280).height(200).padBottom(10);
+
+        stage.addActor(economyMenu);
+    }
+
+    public void setMoneyClickListener(Runnable onClickAction) {
+        // Assuming your top UI variable is called 'moneyLabel'
+        if (moneyLabel != null) {
+            moneyLabel.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    onClickAction.run();
+                }
+            });
+        }
     }
 
     public void resize(int width, int height) {

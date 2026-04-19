@@ -57,7 +57,7 @@ public final class GameplayActionService implements GameplayCommands {
         }
 
         // 3. Deduct the money and commit the build
-        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
+        model.getEconomy().deductExpense(totalCost, TransactionType.ROAD_COST);
         commitPath(path);
 
         return ActionResult.ok("Road built successfully for $" + totalCost + ".");
@@ -78,7 +78,7 @@ public final class GameplayActionService implements GameplayCommands {
             return ActionResult.fail("Insufficient funds! Bridge costs $" + totalCost + ".");
         }
 
-        model.getEconomy().deductExpense(totalCost, TransactionType.BUILD_COST);
+        model.getEconomy().deductExpense(totalCost, TransactionType.BRIDGE_COST);
         commitPath(path);
 
         return ActionResult.ok("Bridge built successfully for $" + totalCost + ".");
@@ -110,7 +110,7 @@ public final class GameplayActionService implements GameplayCommands {
             return ActionResult.fail("Cannot afford vehicle! Need $" + vehicleCost);
         }
         // 3. Deduct the money (Assuming you have a VEHICLE_PURCHASE enum, or just use BUILD_COST)
-        model.getEconomy().deductExpense(vehicleCost, TransactionType.BUILD_COST);
+        model.getEconomy().deductExpense(vehicleCost, TransactionType.VEHICLE_PURCHASE);
 
         // 4. Actually spawn the truck
         Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
@@ -151,7 +151,7 @@ public final class GameplayActionService implements GameplayCommands {
         }
 
         // 5. Deduct the money and physically alter the map
-        model.getEconomy().deductExpense(clearCost, TransactionType.BUILD_COST);
+        model.getEconomy().deductExpense(clearCost, TransactionType.DEMOLITION);
         model.removeForestAt(x, y);
 
         return ActionResult.ok("Timber! Forest cleared for $" + clearCost + ".");
