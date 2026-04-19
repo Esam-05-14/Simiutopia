@@ -59,8 +59,16 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        // 1. Update Game Logic via GameLoop (handles pause and fast-forward!)
-        gameLoop.update(delta);
+        // --- THE NEW BANKRUPTCY CHECK ---
+        if (model.isGameOver()) {
+            // Freeze the game and pop up the UI!
+            if (!hud.isGameOverDisplayed()) {
+                hud.showGameOverOverlay();
+            }
+        } else {
+            // 1. Update Game Logic (ONLY if they are still alive!)
+            gameLoop.update(delta);
+        }
 
         // 2. Update HUD Labels
         String currentTimeText = model.getTime().getFormattedDate();

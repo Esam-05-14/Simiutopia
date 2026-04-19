@@ -247,11 +247,8 @@ public class InputHandler extends InputAdapter {
             }
             else {
                 ActionResult forestResult = gameplayCommands.clearForest(x, y);
-
-                if (forestResult.success()) {
-                    // We successfully chopped a tree, print the receipt and stop here!
-                    System.out.println(forestResult.message());
-                } else {
+                System.out.println(forestResult.message());
+                if (!forestResult.success()) {
                     // If there was no forest there (or we couldn't afford it), try deleting a road instead
                     ActionResult roadResult = gameplayCommands.removeRoad(x, y);
                 }

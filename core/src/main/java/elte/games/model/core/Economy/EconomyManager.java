@@ -52,7 +52,7 @@ public class EconomyManager {
     public long getBalance() {
         return currentBalance;
     }
-    
+
     // --- NEW: Methods for your future UI Slider ---
     public float getTaxRate() {
         return taxRate;
@@ -62,7 +62,7 @@ public class EconomyManager {
         // This prevents the player from setting a negative tax (free money)
         // or a 100% tax (instant game over) via the UI slider.
         this.taxRate = Math.max(0.0f, Math.min(newRate, 0.50f));
-        System.out.println("🏛️ Tax rate adjusted to: " + (this.taxRate * 100) + "%");
+        System.out.println("Tax rate adjusted to: " + (this.taxRate * 100) + "%");
     }
 
     public String getFinancialReport() {

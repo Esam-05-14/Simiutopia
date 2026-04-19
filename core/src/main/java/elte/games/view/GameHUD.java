@@ -28,6 +28,7 @@ public class GameHUD {
     private Label detailsLabel;
     private TextButton assignStopBtn;
     private Table pauseMenuWindow;
+    private boolean gameOverDisplayed = false;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
@@ -234,7 +235,7 @@ public class GameHUD {
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                // game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {
@@ -289,8 +290,75 @@ public class GameHUD {
         }
     }
 
-    public void showBankruptcy() {
-        // TODO: Pop up a "Game Over" dialog
+    public void showGameOverOverlay() {
+        gameOverDisplayed = true;
+
+        // 1. Create a dark, semi-transparent background table
+        Table overlay = new Table();
+        overlay.setFillParent(true);
+        // Optional: If you have a white pixel texture, you can tint it black for a dimming effect
+        // overlay.setBackground(new TextureRegionDrawable(whitePixel).tint(new Color(0, 0, 0, 0.7f)));
+
+        // 2. Create the Game Over Window/Box
+        Table dialogBox = new Table();
+         dialogBox.setBackground(skin.getDrawable("default-window")); // Use your UI skin here
+
+        // 3. Add the Text
+
+        Label titleLabel = new Label("GAME OVER", skin);
+         titleLabel.setFontScale(2.0f); // Make it huge!
+
+        Label reasonLabel = new Label("You declared bankruptcy.", skin);
+
+        // --- NEW: MAIN MENU BUTTON ---
+        TextButton exitMainBtn = new TextButton("Main Menu", skin);
+
+        exitMainBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // 1. Grab the main Game instance
+                Game game = (Game) Gdx.app.getApplicationListener();
+
+                // 2. Save a reference to the current GameScreen so we can destroy it
+                Screen currentScreen = game.getScreen();
+
+                // 3. Switch back to your friend's Main Menu
+                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+
+                // 4. CRITICAL: Dispose of the heavy game world and HUD!
+                if (currentScreen != null) {
+                    currentScreen.dispose();
+                }
+            }
+        });
+
+        // --- NEW: EXIT GAME BUTTON ---
+        TextButton exitButton = new TextButton("Exit Game", skin);
+        exitButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                System.out.println("Shutting down game...");
+                // This safely closes the LibGDX application!
+                Gdx.app.exit();
+            }
+        });
+
+        // 4. Pack it all into the dialog box (Stacked vertically)
+        dialogBox.add(titleLabel).pad(20).row();
+        dialogBox.add(reasonLabel).padBottom(30).row();
+
+        // Add the Main Menu button, push it to the next row
+        dialogBox.add(exitMainBtn).width(200).height(50).padBottom(10).row();
+
+        // Add the Exit button below it
+        dialogBox.add(exitButton).width(200).height(50).padBottom(20);
+
+        // 5. Add to stage
+        overlay.add(dialogBox);
+        stage.addActor(overlay);
+    }
+    public boolean isGameOverDisplayed() {
+        return gameOverDisplayed;
     }
 
     public void resize(int width, int height) {

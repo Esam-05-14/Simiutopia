@@ -132,7 +132,7 @@ public final class GameplayActionService implements GameplayCommands {
 
         // 1. Make sure it is actually a forest
         if (!(tile instanceof ForestTile)) {
-            return ActionResult.fail("There is no forest here to clear.");
+            return ActionResult.fail("There is no forest here to clear. Trying for road...");
         }
 
         ForestTile forest = (ForestTile) tile;
