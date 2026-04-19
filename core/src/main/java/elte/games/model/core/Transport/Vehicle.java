@@ -1,6 +1,7 @@
 package elte.games.model.core.Transport;
 
 import com.badlogic.gdx.math.Vector2;
+import elte.games.model.core.GameModel;
 import elte.games.model.core.enums.CargoType; // <-- Added this!
 import elte.games.model.core.enums.Direction;
 import elte.games.model.core.enums.VehicleState;
@@ -43,10 +44,11 @@ public abstract class Vehicle {
     // --- FIX: Restored your teammate's method so Bus, Truck, and Van can override it! ---
     public abstract boolean canCarry(CargoType type);
     public abstract boolean isFacilityRelated(Facility facility);
-    public abstract void interactWithFacility(Facility facility);
+    public abstract void interactWithFacility(Facility facility, GameModel model);
 
-    public void update(float delta, Map map) {
-        if (map == null) return;
+    public void update(float delta, GameModel model) {
+        if (model == null) return;
+        Map map = model.getMap();
         if (state == VehicleState.FROZEN || state == VehicleState.MAINTENANCE) return;
         if (state == VehicleState.LOADING || state == VehicleState.WAITING) {
             waitTimer += delta;
@@ -61,7 +63,7 @@ public abstract class Vehicle {
 
         // 1. If we are perfectly centered on a tile, figure out where to go next!
         if (currentX == targetX && currentY == targetY) {
-            checkStopAndLoad(map);
+            checkStopAndLoad(model);
             if (state != VehicleState.LOADING) {
                 pickNextDestination(map);
             }
@@ -76,7 +78,7 @@ public abstract class Vehicle {
                 currentY = targetY;
                 progress = 0f;
 
-                checkStopAndLoad(map);
+                checkStopAndLoad(model);
                 if (state != VehicleState.LOADING) {
                     pickNextDestination(map);
                 }
@@ -116,7 +118,8 @@ public abstract class Vehicle {
 //            interactWithFacility(facility); // Exchange the goods!
 //        }
 //    }
-private boolean checkStopAndLoad(Map map) {
+private boolean checkStopAndLoad(GameModel model) {
+       Map map= model.getMap();
     // 1. Is there a physical Stop sign on this exact road tile?
     if (!map.hasStopAt(currentX, currentY)) {
         return false; // Keep driving!
@@ -144,7 +147,7 @@ private boolean checkStopAndLoad(Map map) {
             if (isFacilityRelated(facility)) {
                 System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
                 state = VehicleState.LOADING;
-                interactWithFacility(facility);
+                interactWithFacility(facility,model);
                 // tell the gps tp target the next stop
 //                if (route != null) {
 //                    currentStopIndex++;

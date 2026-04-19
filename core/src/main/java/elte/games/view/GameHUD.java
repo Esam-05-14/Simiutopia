@@ -9,6 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import elte.games.model.core.Economy.EconomyManager;
 import elte.games.model.core.GameLoop;
 import elte.games.model.core.GameTime;
 import elte.games.model.core.enums.BridgeType;
@@ -28,6 +29,7 @@ public class GameHUD {
     private Label detailsLabel;
     private TextButton assignStopBtn;
     private Table pauseMenuWindow;
+    private boolean gameOverDisplayed = false;
 
     public GameHUD(GameLoop gameLoop, InputHandler inputHandler) {
         this.gameLoop = gameLoop;
@@ -234,7 +236,7 @@ public class GameHUD {
                 Screen currentScreen = game.getScreen();
 
                 // 3. Switch back to your friend's Main Menu
-                // game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
 
                 // 4. CRITICAL: Dispose of the heavy game world and HUD!
                 if (currentScreen != null) {
@@ -289,8 +291,176 @@ public class GameHUD {
         }
     }
 
-    public void showBankruptcy() {
-        // TODO: Pop up a "Game Over" dialog
+    public void showGameOverOverlay() {
+        gameOverDisplayed = true;
+
+        // 1. Create a dark, semi-transparent background table
+        Table overlay = new Table();
+        overlay.setFillParent(true);
+        // Optional: If you have a white pixel texture, you can tint it black for a dimming effect
+        // overlay.setBackground(new TextureRegionDrawable(whitePixel).tint(new Color(0, 0, 0, 0.7f)));
+
+        // 2. Create the Game Over Window/Box
+        Table dialogBox = new Table();
+         dialogBox.setBackground(skin.getDrawable("default-window")); // Use your UI skin here
+
+        // 3. Add the Text
+
+        Label titleLabel = new Label("GAME OVER", skin);
+         titleLabel.setFontScale(2.0f); // Make it huge!
+
+        Label reasonLabel = new Label("You declared bankruptcy.", skin);
+
+        // --- NEW: MAIN MENU BUTTON ---
+        TextButton exitMainBtn = new TextButton("Main Menu", skin);
+
+        exitMainBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                // 1. Grab the main Game instance
+                Game game = (Game) Gdx.app.getApplicationListener();
+
+                // 2. Save a reference to the current GameScreen so we can destroy it
+                Screen currentScreen = game.getScreen();
+
+                // 3. Switch back to your friend's Main Menu
+                 game.setScreen(new MainMenuScreen()); // UNCOMMENT THIS LATER
+
+                // 4. CRITICAL: Dispose of the heavy game world and HUD!
+                if (currentScreen != null) {
+                    currentScreen.dispose();
+                }
+            }
+        });
+
+        // --- NEW: EXIT GAME BUTTON ---
+        TextButton exitButton = new TextButton("Exit Game", skin);
+        exitButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                System.out.println("Shutting down game...");
+                // This safely closes the LibGDX application!
+                Gdx.app.exit();
+            }
+        });
+
+        // 4. Pack it all into the dialog box (Stacked vertically)
+        dialogBox.add(titleLabel).pad(20).row();
+        dialogBox.add(reasonLabel).padBottom(30).row();
+
+        // Add the Main Menu button, push it to the next row
+        dialogBox.add(exitMainBtn).width(200).height(50).padBottom(10).row();
+
+        // Add the Exit button below it
+        dialogBox.add(exitButton).width(200).height(50).padBottom(20);
+
+        // 5. Add to stage
+        overlay.add(dialogBox);
+        stage.addActor(overlay);
+    }
+    public boolean isGameOverDisplayed() {
+        return gameOverDisplayed;
+    }
+
+
+//    ======================================================
+//                      ECONOMY MENU
+//    ======================================================
+private Table economyMenu;
+
+    public void showEconomyMenu(EconomyManager economy) {
+        // TOGGLE
+        if (economyMenu != null) {
+            economyMenu.remove();
+            economyMenu = null;
+            return;
+        }
+
+        economyMenu = new Table();
+        // Give it the same dark see-through background we used for the Game Over screen
+        com.badlogic.gdx.graphics.Pixmap pixmap = new com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+        pixmap.setColor(new com.badlogic.gdx.graphics.Color(0.1f, 0.1f, 0.1f, 0.9f)); // Dark gray, 90% opaque
+        pixmap.fill();
+        economyMenu.setBackground(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(new com.badlogic.gdx.graphics.Texture(pixmap)));
+        pixmap.dispose();
+
+        // Position it nicely on the screen (e.g., center-right)
+        economyMenu.setSize(300, 400);
+        economyMenu.setPosition(stage.getWidth() / 2f - 150, stage.getHeight() / 2f - 200);
+
+        // --- 1. TITLE & CLOSE BUTTON ---
+        Label title = new Label("Financial Dashboard", skin);
+        TextButton closeBtn = new TextButton("X", skin);
+        closeBtn.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                economyMenu.remove();
+                economyMenu = null;
+            }
+        });
+
+        // --- 2. THE TAX SLIDER ---
+        // Slider(min, max, step, vertical, skin)
+        final com.badlogic.gdx.scenes.scene2d.ui.Slider taxSlider = new com.badlogic.gdx.scenes.scene2d.ui.Slider(0f, 0.50f, 0.01f, false, skin);
+        taxSlider.setValue(economy.getTaxRate()); // Set to current value
+
+        final Label taxLabel = new Label("Tax Rate: " + (int)(economy.getTaxRate() * 100) + "%", skin);
+
+        // Listen for the slider moving
+        taxSlider.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                float newRate = taxSlider.getValue();
+                taxLabel.setText("Tax Rate: " + (int)(newRate * 100) + "%");
+                economy.setTaxRate(newRate); // Instantly updates the backend!
+            }
+        });
+
+        // --- 3. THE TRANSACTION LEDGER ---
+        Table txTable = new Table();
+        java.util.List<elte.games.model.core.Economy.Transaction> history = economy.getTxHistory();
+
+        int count = 0;
+        for (int i = history.size() - 1; i >= 0 && count < 20; i--) {
+            elte.games.model.core.Economy.Transaction tx = history.get(i);
+
+            // Format: "Net Income: DELIVERY_INCOME [+$1500]"
+            String amountPrefix = tx.getAmount() > 0 ? "+$" : "-$";
+            Label txLabel = new Label(tx.getDescription() + " [" + amountPrefix + Math.abs(tx.getAmount()) + "]", skin);
+            txLabel.setColor(tx.getAmount() > 0 ? com.badlogic.gdx.graphics.Color.GREEN : com.badlogic.gdx.graphics.Color.RED);
+
+            txTable.add(txLabel).left().padBottom(5).row();
+            count++;
+        }
+
+        // Put the table inside a ScrollPane so the player can scroll through it!
+        com.badlogic.gdx.scenes.scene2d.ui.ScrollPane scrollPane = new com.badlogic.gdx.scenes.scene2d.ui.ScrollPane(txTable, skin);
+        scrollPane.setFadeScrollBars(false);
+
+        // --- 4. PACK IT ALL TOGETHER ---
+        Table header = new Table();
+        header.add(title).expandX().left();
+        header.add(closeBtn).right();
+
+        economyMenu.add(header).fillX().pad(10).row();
+        economyMenu.add(taxLabel).padTop(10).row();
+        economyMenu.add(taxSlider).width(250).padBottom(20).row();
+        economyMenu.add(new Label("Recent Transactions", skin)).padBottom(10).row();
+        economyMenu.add(scrollPane).width(280).height(200).padBottom(10);
+
+        stage.addActor(economyMenu);
+    }
+
+    public void setMoneyClickListener(Runnable onClickAction) {
+        // Assuming your top UI variable is called 'moneyLabel'
+        if (moneyLabel != null) {
+            moneyLabel.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    onClickAction.run();
+                }
+            });
+        }
     }
 
     public void resize(int width, int height) {

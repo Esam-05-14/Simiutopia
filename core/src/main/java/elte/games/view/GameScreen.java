@@ -30,6 +30,13 @@ public class GameScreen implements Screen {
 
         // 3. Initialize the HUD with the loop and input handler
         this.hud = new GameHUD(gameLoop, inputHandler);
+        hud.setMoneyClickListener(new Runnable() {
+            @Override
+            public void run() {
+                // Pass the economy manager directly to the HUD to build the menu!
+                hud.showEconomyMenu(model.getEconomy());
+            }
+        });
     }
 
     @Override
@@ -59,8 +66,16 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
-        // 1. Update Game Logic via GameLoop (handles pause and fast-forward!)
-        gameLoop.update(delta);
+        // --- THE NEW BANKRUPTCY CHECK ---
+        if (model.isGameOver()) {
+            // Freeze the game and pop up the UI!
+            if (!hud.isGameOverDisplayed()) {
+                hud.showGameOverOverlay();
+            }
+        } else {
+            // 1. Update Game Logic (ONLY if they are still alive!)
+            gameLoop.update(delta);
+        }
 
         // 2. Update HUD Labels
         String currentTimeText = model.getTime().getFormattedDate();

@@ -19,6 +19,7 @@ public class GameModel {
     private  long vehicleMaintenance;
     private final long dailyMaintenance=500;
     private long totalDailyMaintenance;
+    private boolean gameOver = false;
     // 2. The In-Game Clock
     private final GameTime time;
 
@@ -74,13 +75,14 @@ public class GameModel {
 
             if (!isSolvent) {
                 System.out.println("BANKRUPTCY TRIGGERED!");
+                gameOver = true;
                 // TODO: Tell the HUD to show the Game Over screen
             }
         }
 
         // 3. Move the vehicles continuously every frame
         for (Vehicle v : vehicles) {
-            v.update(scaledDelta, this.map);
+            v.update(scaledDelta, this);
         }
 
         for (Facility facility : map.getFacilities()) {
@@ -91,6 +93,7 @@ public class GameModel {
     // --- GETTERS ---
     public Map getMap() { return map; }
     public GameTime getTime() { return time; }
+    public boolean isGameOver() { return gameOver; }
     public EconomyManager getEconomy() {return economy;}
     public List<Vehicle> getVehicles() { return vehicles; }
     public List<Vehicle> getVehiclesView() { return Collections.unmodifiableList(vehicles); }

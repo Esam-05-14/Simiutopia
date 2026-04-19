@@ -246,8 +246,12 @@ public class InputHandler extends InputAdapter {
                 System.out.println("[Cancel] Unequipped tool. Returned to CAMERA_DRAG.");
             }
             else {
-                model.removeForestAt(x,y);
-                gameplayCommands.removeRoad(x, y);
+                ActionResult forestResult = gameplayCommands.clearForest(x, y);
+                System.out.println(forestResult.message());
+                if (!forestResult.success()) {
+                    // If there was no forest there (or we couldn't afford it), try deleting a road instead
+                    ActionResult roadResult = gameplayCommands.removeRoad(x, y);
+                }
             }
         }
     }
