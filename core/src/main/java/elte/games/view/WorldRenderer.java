@@ -428,10 +428,10 @@ public class WorldRenderer {
             else if (conns.contains(Direction.WEST) && conns.contains(Direction.SOUTH)) textureName = "road_curve_se";
             else if (conns.contains(Direction.SOUTH) && conns.contains(Direction.EAST)) textureName = "road_curve_ne";
         } else if (count == 3) {
-            if (!conns.contains(Direction.SOUTH)) textureName = "road_t_nwe";
-            if (!conns.contains(Direction.WEST))  textureName = "road_t_sen";
-            if (!conns.contains(Direction.NORTH)) textureName = "road_t_swe";
-            if (!conns.contains(Direction.EAST))  textureName = "road_t_swn";
+            if (!conns.contains(Direction.SOUTH)) textureName = "road_t_swn";
+            if (!conns.contains(Direction.WEST))  textureName = "road_t_nwe";
+            if (!conns.contains(Direction.NORTH)) textureName = "road_t_sen";
+            if (!conns.contains(Direction.EAST))  textureName = "road_t_swe";
         } else if (count == 4) {
             textureName = "road_4way";
         }
