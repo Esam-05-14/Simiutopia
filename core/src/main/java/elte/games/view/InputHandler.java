@@ -25,7 +25,8 @@ public class InputHandler extends InputAdapter {
     }
 
     // --- UNIFIED STATE MACHINE ---
-    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP, ASSIGN_ROUTE }
+    //public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, SPAWN_VEHICLE, PLACE_STOP, ASSIGN_ROUTE }
+    public enum InputMode { CAMERA_DRAG, BUILD_ROAD, BUILD_BRIDGE, PLACE_STOP, ASSIGN_ROUTE }
     private InputMode currentMode = InputMode.CAMERA_DRAG;
 
     private final GameModel model;
@@ -41,11 +42,7 @@ public class InputHandler extends InputAdapter {
     private Vector2 roadStartTile = null;
     private BridgeType selectedBridgeType = null;
 
-    // --- Vehicle Dealership Trackers ---
-    private String pendingVehicleClass;
-    private String pendingCargo;
-    private String pendingLevel;
-    private String pendingRouteName;
+
 
     // --- Isometric Math Calibration ---
     private static final float TILE_WIDTH = 132f;
@@ -182,7 +179,7 @@ public class InputHandler extends InputAdapter {
         // --- FIX: Added SPAWN_VEHICLE to the allowed click list! ---
         if (currentMode == InputMode.BUILD_ROAD ||
             currentMode == InputMode.BUILD_BRIDGE ||
-            currentMode == InputMode.SPAWN_VEHICLE ||
+            //currentMode == InputMode.SPAWN_VEHICLE ||
             currentMode == InputMode.PLACE_STOP ||
             currentMode == InputMode.ASSIGN_ROUTE ||
             button == Input.Buttons.RIGHT) {
@@ -217,20 +214,7 @@ public class InputHandler extends InputAdapter {
                 return;
             }
 
-            if (currentMode == InputMode.SPAWN_VEHICLE) {
-                ActionResult result;
-                if (pendingVehicleClass != null) {
-                    result = gameplayCommands.spawnVehicle(x, y, pendingVehicleClass, pendingCargo, pendingLevel, pendingRouteName);
-                    pendingVehicleClass = null;
-                    pendingCargo = null;
-                    pendingLevel = null;
-                    pendingRouteName = null;
-                } else {
-                    result = gameplayCommands.spawnVehicle(x, y);
-                }
-                System.out.println(result.message());
-                return;
-            }
+
 
             // If we are NOT spawning a vehicle, do the normal road/bridge building:
             if (currentMode != InputMode.BUILD_ROAD && currentMode != InputMode.BUILD_BRIDGE) return;
@@ -343,13 +327,7 @@ public class InputHandler extends InputAdapter {
         return names;
     }
 
-    public void prepareVehicleSpawn(String vClass, String cargo, String level, String routeName) {
-        this.pendingVehicleClass = vClass;
-        this.pendingCargo = cargo;
-        this.pendingLevel = level;
-        this.pendingRouteName = routeName;
-        setMode(InputMode.SPAWN_VEHICLE, null);
-    }
+
 
     public ActionResult spawnVehicleOnRoute(String vehicleClass, String cargo, String level, String routeName) {
         return gameplayCommands.spawnVehicleOnRoute(vehicleClass, cargo, level, routeName);

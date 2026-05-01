@@ -46,6 +46,8 @@ public abstract class Vehicle {
     public abstract boolean canCarry(CargoType type);
     public abstract boolean isFacilityRelated(Facility facility);
     public abstract void interactWithFacility(Facility facility, GameModel model);
+    public abstract boolean isCityRelated(City city);
+    public abstract void interactWithCity(City city, GameModel model);
 
     public void update(float delta, GameModel model) {
         if (model == null) return;
@@ -87,38 +89,7 @@ public abstract class Vehicle {
         } else if (state == VehicleState.IDLE) {
             pickNextDestination(map); // Kickstart movement if idle
         }
-//        if (currentX != targetX || currentY != targetY) {
-//            state = VehicleState.MOVING;
-//            progress += speed * delta;
-//
-//            // We reached the next tile!
-//            if (progress >= 1.0f) {
-//                currentX = targetX;
-//                currentY = targetY;
-//                progress = 0f;
-//
-//                if (map.hasStopAt(currentX, currentY)) {
-//                    state = VehicleState.WAITING;
-//                    return;
-//                }
-//
-//                // Instantly pick the next tile so movement doesn't stutter!
-//                pickNextDestination(map);
-//            }
-//        } else {
-//            state = VehicleState.IDLE;
-//        }
     }
-
-//    private void checkFacilityStop(Map map) {
-//        // NOTE: Make sure your Map class has a getFacilityAt(x, y) method!
-//        Facility facility = map.getFacilityAt(currentX, currentY);
-//
-//        if (facility != null && isFacilityRelated(facility)) {
-//            state = VehicleState.LOADING; // Freeze the vehicle!
-//            interactWithFacility(facility); // Exchange the goods!
-//        }
-//    }
 private boolean checkStopAndLoad(GameModel model) {
        Map map= model.getMap();
     // 1. Is there a physical Stop sign on this exact road tile?
@@ -149,14 +120,20 @@ private boolean checkStopAndLoad(GameModel model) {
                 System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
                 state = VehicleState.LOADING;
                 interactWithFacility(facility,model);
-                // tell the gps tp target the next stop
-//                if (route != null) {
-//                    currentStopIndex++;
-//                    activePath.clear(); // Clear the old path so it calculates a new one!
-//                }
+
                 return true;
             } else {
                 System.out.println("  -> FAILED: Truck says this facility is irrelevant.");
+            }
+        }
+        else if (neighborTile instanceof CityTile) {
+            City city = ((CityTile) neighborTile).getCity(); // Assuming your CityTile has a getCity() method!
+
+            if (isCityRelated(city)) {
+                System.out.println("  -> SUCCESS! Bus is hitting the brakes to load/unload at City!");
+                state = VehicleState.LOADING;
+                interactWithCity(city, model); // NOTE: You might need to pass the model into checkStopAndLoad now!
+                return true;
             }
         }
     }
@@ -239,7 +216,7 @@ private boolean checkStopAndLoad(GameModel model) {
         }
 
         this.currentStopIndex = bestIndex;
-        System.out.println("[Dispatch] Truck received route. Nearest starting stop is Stop #" + (bestIndex + 1));
+        System.out.println("[Dispatch]" + getClass().getName() +" received route. Nearest starting stop is Stop #" + (bestIndex + 1));
     }
 
     public Route getRoute() {

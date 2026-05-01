@@ -4,12 +4,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
+import elte.games.model.core.Economy.Transaction;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.*;
-import elte.games.model.core.map.Facility;
-import elte.games.model.core.map.ForestTile;
-import elte.games.model.core.map.RoadTile;
-import elte.games.model.core.map.Tile;
+import elte.games.model.core.map.*;
 
 public class SaveManager {
 
@@ -17,25 +15,42 @@ public class SaveManager {
 
     public SaveManager() {
         this.json = new Json();
-        // This ensures the output is standard, readable JSON
         this.json.setOutputType(JsonWriter.OutputType.json);
     }
 
     public void saveGame(GameModel model, String saveName) {
         SaveGameData data = new SaveGameData();
 
-        // 1. Extract Economy & Time Data
+        // --- 1. ECONOMY & TIME ---
         data.currentBalance = model.getEconomy().getBalance();
         data.currentTime = model.getTime().getCurrentTime();
         data.currentDayTracker = model.getTime().getCurrentDayTracker();
-        data.mapSeed = model.MAP_SEED;
+        data.mapSeed = model.MAP_SEED; // Uncomment if your model exposes the seed!
 
-        // 2. Iterate over the entire 2D Map Grid to find Roads, Bridges, and Forests!
+        for (Transaction tx : model.getEconomy().getTxHistory()) {
+            SavedTransaction stx = new SavedTransaction();
+            stx.timestamp = tx.getTimestamp();
+            stx.amount = tx.getAmount();
+            stx.type = tx.getType();
+            stx.description = tx.getDescription();
+            data.txHistory.add(stx);
+        }
+
+        // --- 2. MAP GRID (Roads, Bridges, Forests) ---
         for (int y = 0; y < model.getMap().getHeight(); y++) {
             for (int x = 0; x < model.getMap().getWidth(); x++) {
                 Tile tile = model.getMap().getTile(x, y);
 
-                if (tile instanceof RoadTile) {
+                if (tile instanceof BridgeTile) {
+                    BridgeTile bt = (BridgeTile) tile;
+                    SavedBridge sb = new SavedBridge();
+                    sb.x = x;
+                    sb.y = y;
+                    sb.bridgeType = bt.getBridgeType();
+                    sb.isHorizontal = bt.isHorizontal();
+                    data.bridges.add(sb);
+                }
+                else if (tile instanceof RoadTile) {
                     data.roads.add(new SavedCoordinate(x, y));
                 }
                 else if (tile instanceof ForestTile) {
@@ -48,13 +63,11 @@ public class SaveManager {
             }
         }
 
-        // 3. Extract Facilities & Storage Amounts
+        // --- 3. ZONES (Facilities & Cities) ---
         for (Facility f : model.getMap().getFacilities()) {
             SavedFacility sf = new SavedFacility();
-            // Get the origin coordinate so we know where to rebuild it
             sf.rootX = f.getTiles().get(0).getGridX();
             sf.rootY = f.getTiles().get(0).getGridY();
-
             sf.type = f.getType();
             sf.currentInputAmount = f.getCurrentInputAmount();
             sf.currentOutputAmount = f.getCurrentOutputAmount();
@@ -62,28 +75,42 @@ public class SaveManager {
             data.facilities.add(sf);
         }
 
-        // 4. Extract Stops and Routes
-        for (Stop stop : model.getMap().getStops()) {
-            data.stops.add(new SavedCoordinate(stop.getGridX(), stop.getGridY()));
+        for (City c : model.getMap().getCities()) {
+            SavedCity sc = new SavedCity();
+            sc.rootX = c.getTiles().get(0).getGridX();
+            sc.rootY = c.getTiles().get(0).getGridY();
+            sc.population = c.getPopulation();
+            sc.waitingPassengers = c.getWaitingPassengers();
+            data.cities.add(sc);
         }
 
-        /* Assuming you have a list of Routes in your GameModel:
-        for (Route r : model.getRoutes()) {
+        // --- 4. LOGISTICS (Stops & Routes) ---
+        for (Stop stop : model.getMap().getStops()) {
+            SavedStop ss = new SavedStop();
+            ss.id = stop.getId();
+            ss.gridX = stop.getGridX();
+            ss.gridY = stop.getGridY();
+            ss.displayName = stop.getDisplayName();
+            ss.waitingPassengers = stop.getWaitingPassengers();
+            data.stops.add(ss);
+        }
+
+        for (Route r : model.getAllRoutes()) {
             SavedRoute sr = new SavedRoute();
             sr.name = r.getName();
+            sr.currentIndex = r.getCurrentIndex(); // If you added this getter
+            sr.isCircular = r.isCircular();        // If you added this getter
+
             for (int i = 0; i < r.getStopCount(); i++) {
-                Stop s = r.getStop(i);
-                sr.routeStops.add(new SavedCoordinate(s.getGridX(), s.getGridY()));
+                sr.scheduleStopIds.add(r.getStop(i).getId());
             }
             data.routes.add(sr);
         }
-        */
 
-        // 2. Extract Vehicles
-        // 5. Extract Trucks and their Routes
-
+        // --- 5. VEHICLES ---
         for (Vehicle v : model.getVehicles()) {
-            if (v instanceof Truck realTruck) {
+            if (v instanceof Truck) {
+                Truck realTruck = (Truck) v;
                 SavedTruck st = new SavedTruck();
                 st.x = Math.round(realTruck.currentX);
                 st.y = Math.round(realTruck.currentY);
@@ -91,176 +118,179 @@ public class SaveManager {
                 st.cargoType = realTruck.getAllowedCargo();
                 st.currentCargoAmount = realTruck.getCurrentCargoAmt();
 
-                // --- SAVE THE ROUTE ---
-                Route activeRoute = realTruck.getRoute();
-                if (activeRoute != null) {
-                    SavedRoute sr = new SavedRoute();
-                    sr.name = activeRoute.getName();
-
-                    // Loop through the schedule using the methods you have in Route.java
-                    for (int i = 0; i < activeRoute.getStopCount(); i++) {
-                        elte.games.model.core.Transport.Stop s = activeRoute.getStop(i);
-                        sr.routeStops.add(new SavedCoordinate(s.getGridX(), s.getGridY()));
-                    }
-
-                    st.assignedRoute = sr;
+                if (realTruck.getRoute() != null) {
+                    st.assignedRouteName = realTruck.getRoute().getName();
                     st.currentStopIndex = realTruck.getCurrentStopIndex();
                 }
-
                 data.trucks.add(st);
             }
-            if (v instanceof Van) {
+            else if (v instanceof Van) {
                 Van realVan = (Van) v;
-                SavedVan savedVan = new SavedVan();
-                savedVan.x = Math.round(realVan.currentX);
-                savedVan.y = Math.round(realVan.currentY);
-                // Note: You might need to add getters for these in your Truck class!
-                savedVan.truckType = realVan.getTruckType();
-                savedVan.cargoType = realVan.getAllowedCargo();
-                savedVan.currentCargoAmount = realVan.getCurrentCargoAmt();
-                Route activeRoute = realVan.getRoute();
-                if (activeRoute != null) {
-                    SavedRoute sr = new SavedRoute();
-                    sr.name = activeRoute.getName();
+                SavedVan sv = new SavedVan();
+                sv.x = Math.round(realVan.currentX);
+                sv.y = Math.round(realVan.currentY);
+                sv.vanType = realVan.getVanType();
+                sv.cargoType = realVan.getAllowedCargo();
+                sv.currentCargoAmount = realVan.getCurrentCargoAmt();
 
-                    // Loop through the schedule using the methods you have in Route.java
-                    for (int i = 0; i < activeRoute.getStopCount(); i++) {
-                        elte.games.model.core.Transport.Stop s = activeRoute.getStop(i);
-                        sr.routeStops.add(new SavedCoordinate(s.getGridX(), s.getGridY()));
-                    }
-
-                    savedVan.assignedRoute = sr;
-                    savedVan.currentStopIndex = realVan.getCurrentStopIndex();
+                if (realVan.getRoute() != null) {
+                    sv.assignedRouteName = realVan.getRoute().getName();
+                    sv.currentStopIndex = realVan.getCurrentStopIndex();
                 }
-
-                data.vans.add(savedVan);
+                data.vans.add(sv);
             }
-            if (v instanceof Bus) {
+            else if (v instanceof Bus) {
                 Bus realBus = (Bus) v;
-                SavedBus savedBus = new SavedBus();
-                savedBus.x = Math.round(realBus.currentX);
-                savedBus.y = Math.round(realBus.currentY);
-                savedBus.passengerCount = realBus.getPassengerCount();
-                data.buses.add(savedBus);
+                SavedBus sb = new SavedBus();
+                sb.x = Math.round(realBus.currentX);
+                sb.y = Math.round(realBus.currentY);
+                sb.passengerCount = realBus.getPassengerCount();
+
+                if (realBus.getRoute() != null) {
+                    sb.assignedRouteName = realBus.getRoute().getName();
+                    sb.currentStopIndex = realBus.getCurrentStopIndex();
+                }
+                data.buses.add(sb);
             }
         }
 
-        // 3. Write to Hard Drive!
-        // Gdx.files.local saves it in the user's AppData or game directory (Read/Write access)
         FileHandle file = Gdx.files.local("saves/" + saveName + ".json");
-
-        // prettyPrint makes it easy to read in Notepad for debugging
         file.writeString(json.prettyPrint(data), false);
-
         System.out.println("[SaveManager] Game saved successfully to: " + file.path());
     }
 
     public GameModel loadGame(String saveName) {
-        com.badlogic.gdx.files.FileHandle file = com.badlogic.gdx.Gdx.files.local("saves/" + saveName + ".json");
+        FileHandle file = Gdx.files.local("saves/" + saveName + ".json");
 
         if (!file.exists()) {
             System.out.println("[SaveManager] Save file not found: " + saveName);
-            return null; // Handle this in your UI (e.g., show "No Save Found" popup)
+            return null;
         }
 
-        // 1. READ THE FILE
         SaveGameData data = json.fromJson(SaveGameData.class, file);
         System.out.println("[SaveManager] Reading save file...");
 
-        // 2. REBUILD THE FOUNDATION
-        // Note: You will need to update GameModel to accept a seed, or create a blank one
-        // and manually override its variables!
-        GameModel model = new GameModel(); // Ideally: new GameModel(data.mapSeed);
+        // --- 1. REBUILD FOUNDATION ---
+        GameModel model = new GameModel(); // Pass data.mapSeed here if your constructor supports it!
 
-        model.getEconomy().setBalance(data.currentBalance); // You'll need a setter for this
-        model.getTime().setCurrentTime(data.currentTime); // You'll need a setter for this
+        // Economy
+        model.getEconomy().setBalance(data.currentBalance); // Make sure you have this setter!
+
+        for (SavedTransaction stx : data.txHistory) {
+            Transaction tx = new Transaction(stx.timestamp, stx.amount, stx.type, stx.description);
+            model.getEconomy().getTxHistory().add(tx);
+        }
+
+
+        // Time
+        model.getTime().setCurrentTime(data.currentTime);
         model.getTime().setCurrentDayTracker(data.currentDayTracker);
-        // --- IMPORTANT: Clear any default random generation if your GameModel adds stuff automatically ---
-        model.getVehicles().clear();
 
-        // 3. REBUILD ROADS & FORESTS
+        // Clear default generation
+        model.clearAllVehicles();
+        model.clearAllRoutes();
+        model.getMap().clearAllStops();
+
+        // --- 2. REBUILD ROADS, BRIDGES, FORESTS ---
         for (SavedCoordinate roadCoords : data.roads) {
             model.getMap().addRoadByCoordinates(roadCoords.x, roadCoords.y);
         }
-
+        for (SavedBridge sb : data.bridges) {
+            model.getMap().setTile(sb.x, sb.y, new BridgeTile(sb.x, sb.y, sb.bridgeType, sb.isHorizontal));
+        }
         for (SavedForest sf : data.forests) {
-            // Overwrite the grass tile with a forest tile!
-            elte.games.model.core.map.ForestTile forest = new elte.games.model.core.map.ForestTile(sf.x, sf.y);
+            ForestTile forest = new ForestTile(sf.x, sf.y);
             forest.setTreeCount(sf.currentGrowthLevel);
             model.getMap().setTile(sf.x, sf.y, forest);
         }
-        model.getMap().updateAllRoadConnections(); // Fix visual textures for the roads!
+        model.getMap().updateAllRoadConnections();
 
-        // 4. REBUILD FACILITIES
+        // --- 3. REBUILD FACILITIES & CITIES ---
+        // Because the map generator already placed the physical tiles, we just find them and update the stats!
         for (SavedFacility sf : data.facilities) {
-            // Note: Your MapGenerator builds the facility out of multiple FacilityTiles.
-            // You will need to write a helper method in GameModel or Map to "Respawn" a facility at sf.rootX, sf.rootY.
-
-            /* Example:
-            Facility fac = model.spawnFacilityAt(sf.rootX, sf.rootY, sf.type);
-            fac.acceptDelivery(fac.getInputCargo(), sf.currentInputAmount);
-            fac.currentOutputAmount = sf.currentOutputAmount;
-            fac.productionTimer = sf.productionTimer;
-            */
+            Facility f = model.getMap().getFacilityAt(sf.rootX, sf.rootY);
+            if (f != null) {
+                f.setCurrentInputAmount(sf.currentInputAmount);
+                f.setCurrentOutputAmount(sf.currentOutputAmount);
+            }
+        }
+        for (SavedCity sc : data.cities) {
+            City c = model.getMap().getCityAt(sc.rootX, sc.rootY);
+            if (c != null) {
+                c.setPopulation(sc.population);
+                c.setWaitingPassengers(sc.waitingPassengers);
+            }
         }
 
-        // 5. REBUILD STOPS & ROUTES
-        // A. Put the stops on the map
-        for (SavedCoordinate stopCoords : data.stops) {
-            model.placeStopAt(stopCoords.x, stopCoords.y);
+        // --- 4. REBUILD STOPS & ROUTES ---
+        for (SavedStop ss : data.stops) {
+            model.placeStopAt(ss.gridX, ss.gridY);
+            // Optional: Find the stop we just placed and restore its ID and waiting passengers
         }
 
-        // B. Reconstruct the Routes
-        // (Assuming your GameModel has a list of routes)
-        /*
         for (SavedRoute sr : data.routes) {
             Route newRoute = new Route(sr.name);
 
-            // Link the physical Stops to the Route
-            for (SavedCoordinate stopCoord : sr.routeStops) {
-                Stop actualStop = model.getMap().getStopAt(stopCoord.x, stopCoord.y);
-                if (actualStop != null) {
-                    newRoute.addStop(actualStop);
+            for (Integer stopId : sr.scheduleStopIds) {
+                // Look through the map's stops to find the one with the matching ID
+                for (Stop mapStop : model.getMap().getStops()) {
+                    if (mapStop.getId() == stopId) {
+                        newRoute.addStop(mapStop);
+                        break;
+                    }
                 }
             }
             model.addRoute(newRoute);
         }
-        */
 
-        // 6. REBUILD TRUCKS AND ROUTES
+        // --- 5. REBUILD VEHICLES ---
         for (SavedTruck st : data.trucks) {
             Truck truck = new Truck(st.x, st.y, st.truckType, st.cargoType);
-            truck.cheatFillCargo(); // Or restore the exact cargo amount if you saved it
+            truck.setCurrentCargo(st.currentCargoAmount);
 
-            // --- REBUILD THE ROUTE ---
-            if (st.assignedRoute != null) {
-                Route reconstructedRoute = new Route(st.assignedRoute.name);
-
-                for (SavedCoordinate stopCoord : st.assignedRoute.routeStops) {
-                    // Find the physical Stop object on the map at these coordinates
-                    elte.games.model.core.Transport.Stop actualMapStop = null;
-                    for (elte.games.model.core.Transport.Stop mapStop : model.getMap().getStops()) {
-                        if (mapStop.getGridX() == stopCoord.x && mapStop.getGridY() == stopCoord.y) {
-                            actualMapStop = mapStop;
-                            break;
-                        }
-                    }
-
-                    if (actualMapStop != null) {
-                        reconstructedRoute.addStop(actualMapStop);
+            if (st.assignedRouteName != null) {
+                for (Route r : model.getAllRoutes()) {
+                    if (r.getName().equals(st.assignedRouteName)) {
+                        truck.setRoute(r);
+                        truck.currentStopIndex = st.currentStopIndex; // Override dispatch logic!
+                        break;
                     }
                 }
-
-                // Hand the rebuilt route back to the truck
-                truck.setRoute(reconstructedRoute);
-
-                // IMPORTANT OVERRIDE:
-                // Calling setRoute triggers your "Nearest Dispatch" logic.
-                // We need to override it so the truck resumes exactly where it left off!
-                truck.currentStopIndex = st.currentStopIndex;
             }
-
             model.addVehicle(truck);
+        }
+
+        for (SavedVan sv : data.vans) {
+            Van van = new Van(sv.x, sv.y, sv.vanType, sv.cargoType);
+            van.setCurrentCargoAmt(sv.currentCargoAmount);
+
+            if (sv.assignedRouteName != null) {
+                for (Route r : model.getAllRoutes()) {
+                    if (r.getName().equals(sv.assignedRouteName)) {
+                        van.setRoute(r);
+                        van.currentStopIndex = sv.currentStopIndex; // Override dispatch logic!
+                        break;
+                    }
+                }
+            }
+            model.addVehicle(van);
+        }
+
+        // (Repeat the exact same logic for Vans and Buses here!)
+        for (SavedBus sb : data.buses) {
+            Bus bus = new Bus(sb.x, sb.y);
+            bus.loadPassengers(sb.passengerCount);
+
+            if (sb.assignedRouteName != null) {
+                for (Route r : model.getAllRoutes()) {
+                    if (r.getName().equals(sb.assignedRouteName)) {
+                        bus.setRoute(r);
+                        bus.currentStopIndex = sb.currentStopIndex;
+                        break;
+                    }
+                }
+            }
+            model.addVehicle(bus);
         }
 
         System.out.println("[SaveManager] Game fully loaded and reconstructed!");

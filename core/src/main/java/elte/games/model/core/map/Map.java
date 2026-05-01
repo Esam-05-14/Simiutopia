@@ -43,6 +43,16 @@ public class Map {
         return  null;
     }
 
+    public City getCityAt(int currentX, int currentY) {
+
+        for (City c : cities){
+            if (c.hasTileAt(currentX, currentY)){
+                return  c;
+            }
+        }
+        return  null;
+    }
+
     public static class StopPlacementResult {
         private final boolean success;
         private final String message;
@@ -70,6 +80,10 @@ public class Map {
 
             tiles[y][x] = tile;
         }
+    }
+
+    public void clearAllStops() {
+        this.stops.clear(); // Use whatever your private List<Stop> is named
     }
 
     public boolean isInBounds(int x, int y) {

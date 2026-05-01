@@ -4,6 +4,7 @@ import elte.games.enums.CargoType;
 import elte.games.enums.TransactionType;
 import elte.games.enums.TruckType;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.map.City;
 import elte.games.model.core.map.Facility;
 
 public class Truck extends Vehicle {
@@ -21,6 +22,14 @@ public class Truck extends Vehicle {
         this.allowedCargo = allowedCargo;
 
 
+    }
+    @Override
+    public boolean isCityRelated(City city) {
+        return false;
+    }
+
+    @Override
+    public void interactWithCity(City city, GameModel model) {
     }
 
     @Override

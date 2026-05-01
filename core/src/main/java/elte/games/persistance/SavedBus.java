@@ -4,6 +4,7 @@ public class SavedBus {
     public int x;
     public int y;
     public int passengerCount;
-    public String routeName;
+    public String assignedRouteName;
+    public int currentStopIndex;
 
 }

@@ -102,4 +102,12 @@ public class Facility extends Zone {
 
     public float getProductionRate() { return productionRate; }
     public void setProductionRate(float productionRate) { this.productionRate = productionRate; }
+
+    public void setCurrentInputAmount(int currentInputAmount) {
+        this.currentInputAmount = currentInputAmount;
+    }
+
+    public void setCurrentOutputAmount(int currentOutputAmount) {
+        this.currentOutputAmount = currentOutputAmount;
+    }
 }

@@ -37,4 +37,8 @@ public class Stop {
     public void setGridY(int gridY) { this.gridY = gridY; }
     public void setDisplayName(String displayName) { this.displayName = displayName; }
     public void setNearbyTargetName(String nearbyTargetName) { this.nearbyTargetName = nearbyTargetName; }
+
+    public int getWaitingPassengers() {
+        return waitingPassengers;
+    }
 }

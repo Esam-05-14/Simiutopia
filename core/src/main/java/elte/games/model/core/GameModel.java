@@ -113,6 +113,15 @@ public class GameModel {
     public EconomyManager getEconomy() {return economy;}
     public List<Vehicle> getVehicles() { return vehicles; }
     public List<Vehicle> getVehiclesView() { return Collections.unmodifiableList(vehicles); }
+    // Add these near your getters!
+    public void clearAllVehicles() {
+        this.vehicles.clear(); // Use whatever your private List<Vehicle> is named
+    }
+    public void clearAllRoutes() {
+        this.allRoutes.clear(); // Use whatever your private List<Route> is named
+    }
+
+
 
     public Map.StopPlacementResult placeStopAt(int x, int y) {
         return map.tryPlaceStop(x, y);

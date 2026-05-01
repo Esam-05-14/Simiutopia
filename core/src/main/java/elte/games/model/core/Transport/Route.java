@@ -35,5 +35,13 @@ public class Route {
     public int getStopCount() {
         return schedule.size();
     }
+
+    public int getCurrentIndex() {
+        return currentIndex;
+    }
+
+    public boolean isCircular() {
+        return isCircular;
+    }
 }
 

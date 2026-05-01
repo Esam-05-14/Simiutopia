@@ -139,12 +139,12 @@ public final class GameplayActionService implements GameplayCommands {
         model.getEconomy().deductExpense(vehicleCost, TransactionType.VEHICLE_PURCHASE);
 
         // 4. Actually spawn the truck
-        Truck deliveryTruck = new Truck(x, y, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
-        deliveryTruck.cheatFillCargo();
+        Bus bus = new Bus(x, y);
+//        deliveryTruck.cheatFillCargo();
 
-        deliveryTruck.setRoute(pendingRoute);
+        bus.setRoute(pendingRoute);
 
-        model.addVehicle(deliveryTruck);
+        model.addVehicle(bus);
 
 
 

@@ -13,6 +13,12 @@ public class Transaction {
         this.type = type;
         this.description = description;
     }
+    public Transaction(long timestamp, long amount, TransactionType type, String description) {
+        this.timestamp = timestamp;
+        this.amount = amount;
+        this.type = type;
+        this.description = description;
+    }
 
     public long getAmount() {
         return amount;

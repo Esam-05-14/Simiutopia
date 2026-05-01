@@ -204,6 +204,10 @@ public class GameHUD {
         buyVehicleBtn.addListener(new ClickListener(){
             @Override
             public void clicked(InputEvent event, float x, float y){
+                if (inputHandler != null) {
+                    inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, null);
+                }
+                // 2. Open the window
                 showDealershipDialog();
             }
         });

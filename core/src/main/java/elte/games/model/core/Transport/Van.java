@@ -5,6 +5,7 @@ import elte.games.model.core.GameModel;
 
 import elte.games.enums.CargoType;
 import elte.games.enums.VanType;
+import elte.games.model.core.map.City;
 import elte.games.model.core.map.Facility;
 
 public class Van extends Vehicle {
@@ -90,6 +91,15 @@ public class Van extends Vehicle {
         }
     }
 
+    @Override
+    public boolean isCityRelated(City city) {
+        return false;
+    }
+
+    @Override
+    public void interactWithCity(City city, GameModel model) {
+    }
+
     // 2. Add the pricing calculator anywhere inside Truck.java
     private long calculateDeliveryValue(CargoType type, int amount) {
         long valuePerUnit = 50L;
@@ -115,7 +125,7 @@ public class Van extends Vehicle {
     public int getCurrentCargoAmt() { return currentCargoAmt; }
     public int getMaxCapacity() { return maxCapacity; }
     public CargoType getAllowedCargo() { return allowedCargo; }
-    public VanType getTruckType() { return type; }
+    public VanType getVanType() { return type; }
     public  void cheatFillCargo(){
         this.currentCargoAmt = 50;
     }

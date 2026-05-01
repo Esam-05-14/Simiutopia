@@ -1,6 +1,8 @@
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 eclipse.project.name = appName + '-core'
 
+apply plugin: "jacoco"
+
 dependencies {
   api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
@@ -15,9 +17,20 @@ dependencies {
   test {
     useJUnitPlatform()
 
+    finalizedBy jacocoTestReport
+
     reports {
       junitXml.required = true
       html.required = true
     }
+  }
+}
+jacocoTestReport {
+  // Ensures tests run before generating the report
+  dependsOn test
+
+  reports {
+    xml.required = true  // GitLab uses this!
+    html.required = true // You will use this locally!
   }
 }
