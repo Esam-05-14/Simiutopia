@@ -274,6 +274,7 @@ public class SaveManager {
                 }
             }
             model.addVehicle(van);
+
         }
 
         // (Repeat the exact same logic for Vans and Buses here!)
