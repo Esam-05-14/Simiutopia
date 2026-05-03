@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.Stop;
+import elte.games.model.core.Transport.Vehicle;
 import elte.games.enums.Direction;
 import elte.games.model.core.map.*;
 
@@ -29,10 +30,9 @@ public class WorldRenderer {
     // Custom dimensions you set!
     private final float TILE_WIDTH  = 132f;
     private final float TILE_HEIGHT = 66f;
-    private static final float VEHICLE_LANE_OFFSET_ROAD_GRID = 0.08f;
-    private static final float VEHICLE_LANE_OFFSET_BRIDGE_GRID = 0.06f;
-    private static final float VEHICLE_CENTER_BIAS_GRID_X = 0.00f;
-    private static final float VEHICLE_CENTER_BIAS_GRID_Y = 0.00f;
+    private static final float VEHICLE_ROAD_CENTER_SCREEN_X = 66f;
+    // Road/bridge sprites are 132x99; their asphalt center is above the logical 66px diamond center.
+    private static final float VEHICLE_ROAD_CENTER_SCREEN_Y = 44f;
     private static final float VEHICLE_SPRITE_GROUND_FACTOR_Y = 0.25f;
     private static final float VEHICLE_SPRITE_GROUND_OFFSET_Y_PIXELS = 0f;
     private static final float STOP_WIDTH_TILE_SCALE = 0.22f;
@@ -159,28 +159,16 @@ public class WorldRenderer {
         }
 
         // 3. Draw the Vehicles
-// 3. Draw the Vehicles
         if (model.getVehiclesView() != null) {
-            for (elte.games.model.core.Transport.Vehicle v : model.getVehiclesView()) {
-                float interpX = v.currentX + (v.targetX - v.currentX) * v.progress;
-                float interpY = v.currentY + (v.targetY - v.currentY) * v.progress;
-                Vector2 motionGrid = getVehicleMotionGrid(v);
-                Vector2 laneNormal = getTwoWayLaneVector(motionGrid);
-                float laneOffset = getLaneOffsetForVehicle(v, gameMap);
-
-                float laneOffsetX = laneNormal.x * laneOffset;
-                float laneOffsetY = laneNormal.y * laneOffset;
-
-                float vehicleGridX = interpX + laneOffsetX + VEHICLE_CENTER_BIAS_GRID_X;
-                float vehicleGridY = interpY + laneOffsetY + VEHICLE_CENTER_BIAS_GRID_Y;
-                Vector2 basePos = gridToIso(vehicleGridX, vehicleGridY);
+            for (Vehicle v : model.getVehiclesView()) {
+                Vector2 groundPos = getVehicleGroundScreenPosition(v);
                 String texName = getVehicleTextureName(v);
                 Texture truckTex = get(texName);
 
                 if (truckTex != null) {
                     // Keep vehicles grounded on asphalt using the established road-centered anchor.
-                    float centerX = basePos.x + (TILE_WIDTH / 2f) - (truckTex.getWidth() / 2f);
-                    float centerY = basePos.y + (TILE_HEIGHT / 2f)
+                    float centerX = groundPos.x - (truckTex.getWidth() / 2f);
+                    float centerY = groundPos.y
                         - (truckTex.getHeight() * VEHICLE_SPRITE_GROUND_FACTOR_Y)
                         + VEHICLE_SPRITE_GROUND_OFFSET_Y_PIXELS;
                     batch.draw(truckTex, centerX, centerY);
@@ -438,62 +426,27 @@ public class WorldRenderer {
         return get(textureName);
     }
 
-    private Vector2 getVehicleMotionGrid(elte.games.model.core.Transport.Vehicle v) {
-        float motionGridX = v.targetX - v.currentX;
-        float motionGridY = v.targetY - v.currentY;
+    private Vector2 getVehicleGroundScreenPosition(Vehicle v) {
+        Vector2 renderGridPosition = v.getRenderGridPosition();
+        Vector2 tileOrigin = gridToIso(renderGridPosition.x, renderGridPosition.y);
+        return new Vector2(
+            tileOrigin.x + VEHICLE_ROAD_CENTER_SCREEN_X,
+            tileOrigin.y + VEHICLE_ROAD_CENTER_SCREEN_Y
+        );
+    }
 
-        if (motionGridX == 0f && motionGridY == 0f) {
+    private String getVehicleTextureName(Vehicle v) {
+        Vector2 motionGrid = v.getRenderTangent();
+        float motionGridX = motionGrid.x;
+        float motionGridY = motionGrid.y;
+
+        if (motionGrid.isZero(0.0001f)) {
             Direction dir = v.getCurrentHeading();
             if (dir == Direction.EAST) motionGridX = 1f;
             else if (dir == Direction.WEST) motionGridX = -1f;
             else if (dir == Direction.NORTH) motionGridY = 1f;
             else if (dir == Direction.SOUTH) motionGridY = -1f;
         }
-
-        float len = (float) Math.sqrt(motionGridX * motionGridX + motionGridY * motionGridY);
-        if (len == 0f) {
-            return new Vector2(1f, 0f);
-        }
-        return new Vector2(motionGridX / len, motionGridY / len);
-    }
-
-    private Vector2 getTwoWayLaneVector(Vector2 motionGrid) {
-        // Stable 2-way lane rule:
-        // forward segment uses one road side, reverse segment uses the opposite side.
-        float absX = Math.abs(motionGrid.x);
-        float absY = Math.abs(motionGrid.y);
-
-        if (absX >= absY) {
-            // Horizontal segment in grid space: use +/- Y side by travel sign.
-            float sign = motionGrid.x >= 0f ? 1f : -1f;
-            return new Vector2(0f, -sign);
-        }
-
-        // Vertical segment in grid space: use +/- X side by travel sign.
-        float sign = motionGrid.y >= 0f ? 1f : -1f;
-        return new Vector2(-sign, 0f);
-    }
-
-    private float getLaneOffsetForVehicle(elte.games.model.core.Transport.Vehicle v, elte.games.model.core.map.Map gameMap) {
-        if (isBridgeSegment(v, gameMap)) {
-            return VEHICLE_LANE_OFFSET_BRIDGE_GRID;
-        }
-        return VEHICLE_LANE_OFFSET_ROAD_GRID;
-    }
-
-    private boolean isBridgeSegment(elte.games.model.core.Transport.Vehicle v, elte.games.model.core.map.Map gameMap) {
-        if (gameMap == null) {
-            return false;
-        }
-        Tile currentTile = gameMap.getTile(v.currentX, v.currentY);
-        Tile targetTile = gameMap.getTile(v.targetX, v.targetY);
-        return currentTile instanceof BridgeTile || targetTile instanceof BridgeTile;
-    }
-
-    private String getVehicleTextureName(elte.games.model.core.Transport.Vehicle v) {
-        Vector2 motionGrid = getVehicleMotionGrid(v);
-        float motionGridX = motionGrid.x;
-        float motionGridY = motionGrid.y;
 
         float motionScreenX = (motionGridX - motionGridY) * (TILE_WIDTH / 2f);
         float motionScreenY = (motionGridX + motionGridY) * (TILE_HEIGHT / 2f);

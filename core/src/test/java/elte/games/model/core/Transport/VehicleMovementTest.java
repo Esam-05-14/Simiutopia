@@ -1,5 +1,6 @@
 package elte.games.model.core.Transport;
 
+import com.badlogic.gdx.math.Vector2;
 import elte.games.enums.CargoType;
 import elte.games.enums.FacilityType;
 import elte.games.enums.TruckType;
@@ -216,5 +217,88 @@ class VehicleMovementTest {
 
         // Should not throw
         truck.update(0.4f, null);
+    }
+
+    @Test
+    void truckRenderPositionAndTangentStayContinuousThroughTurn() {
+        Truck turnTruck = new Truck(2, 5, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
+        for (int y = 6; y <= 8; y++) {
+            map.addRoadByCoordinates(4, y);
+        }
+        map.updateAllRoadConnections();
+
+        Route route = new Route("L Route");
+        route.addStop(new Stop(1, 2, 5, "Start", "Test"));
+        route.addStop(new Stop(2, 4, 8, "North Target", "Test"));
+        turnTruck.setRoute(route);
+
+        Vector2 previousPosition = turnTruck.getRenderGridPosition();
+        float maxStepDistance = 0f;
+        boolean sawTurnTangent = false;
+        boolean sawCornerPositionInsideTile = false;
+
+        for (int i = 0; i < 160; i++) {
+            turnTruck.update(0.05f, model);
+
+            Vector2 position = turnTruck.getRenderGridPosition();
+            Vector2 tangent = turnTruck.getRenderTangent();
+            maxStepDistance = Math.max(maxStepDistance, previousPosition.dst(position));
+
+            if (Math.abs(tangent.x) > 0.15f && Math.abs(tangent.y) > 0.15f) {
+                sawTurnTangent = true;
+                if (position.x >= 3.55f && position.x <= 4.05f
+                    && position.y >= 4.95f && position.y <= 5.45f) {
+                    sawCornerPositionInsideTile = true;
+                }
+            }
+
+            previousPosition = position;
+        }
+
+        assertTrue(maxStepDistance < 0.2f, "Render position should advance without visible jumps");
+        assertTrue(sawTurnTangent, "Turn should expose a curved tangent instead of a snapped tile heading");
+        assertTrue(sawCornerPositionInsideTile, "Turn render position should remain inside the corner road tile");
+    }
+
+    @Test
+    void truckSlowsForTurnAndAcceleratesBackOnStraight() {
+        Truck turnTruck = new Truck(2, 5, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
+        for (int y = 6; y <= 8; y++) {
+            map.addRoadByCoordinates(4, y);
+        }
+        map.updateAllRoadConnections();
+
+        Route route = new Route("L Route");
+        route.addStop(new Stop(1, 2, 5, "Start", "Test"));
+        route.addStop(new Stop(2, 4, 8, "North Target", "Test"));
+        turnTruck.setRoute(route);
+
+        float maxStraightSpeed = 0f;
+        float minTurnSpeed = Float.POSITIVE_INFINITY;
+        float maxRecoveredSpeed = 0f;
+
+        for (int i = 0; i < 220; i++) {
+            turnTruck.update(0.05f, model);
+
+            Vector2 position = turnTruck.getRenderGridPosition();
+            Vector2 tangent = turnTruck.getRenderTangent();
+            float currentSpeed = turnTruck.getCurrentSpeed();
+
+            if (position.y < 5.05f && Math.abs(tangent.y) < 0.1f) {
+                maxStraightSpeed = Math.max(maxStraightSpeed, currentSpeed);
+            }
+
+            if (Math.abs(tangent.x) > 0.15f && Math.abs(tangent.y) > 0.15f) {
+                minTurnSpeed = Math.min(minTurnSpeed, currentSpeed);
+            }
+
+            if (position.y > 5.8f && Math.abs(tangent.x) < 0.1f) {
+                maxRecoveredSpeed = Math.max(maxRecoveredSpeed, currentSpeed);
+            }
+        }
+
+        assertTrue(maxStraightSpeed > 0f, "Truck should accelerate on the straight before the turn");
+        assertTrue(minTurnSpeed < maxStraightSpeed, "Truck should slow down during the turn");
+        assertTrue(maxRecoveredSpeed > minTurnSpeed, "Truck should accelerate after leaving the turn");
     }
 }

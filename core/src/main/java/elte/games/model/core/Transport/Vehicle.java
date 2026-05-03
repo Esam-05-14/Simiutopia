@@ -1,29 +1,40 @@
 package elte.games.model.core.Transport;
 
 import com.badlogic.gdx.math.Vector2;
-import elte.games.enums.CargoType; // <-- Added this!
+import elte.games.enums.CargoType;
 import elte.games.enums.Direction;
 import elte.games.enums.VehicleState;
 import elte.games.model.core.GameModel;
-
-import elte.games.model.core.map.*;
+import elte.games.model.core.map.City;
+import elte.games.model.core.map.CityTile;
+import elte.games.model.core.map.Facility;
+import elte.games.model.core.map.FacilityTile;
+import elte.games.model.core.map.Map;
+import elte.games.model.core.map.Tile;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
-import java.util.Set;
 
 public abstract class Vehicle {
+    private static final float TURN_SLOWDOWN_LOOKAHEAD_GRID = 0.95f;
+    private static final float ACCELERATION_GRID_PER_SECOND = 4.0f;
+    private static final float BRAKING_GRID_PER_SECOND = 7.0f;
+    private static final float EPSILON = 0.0001f;
+
     public int currentX;
     public int currentY;
     public int targetX;
     public int targetY;
+    private int previousX;
+    private int previousY;
     public float progress;
-    public float speed = 2.5f; // AAA Speed Calibration
+    public float speed = 2.5f; // grid units per second at full road speed
+    private float movementSpeedScale;
+    private float currentSpeed;
+    private float targetSpeed;
 
     protected Direction currentHeading;
     protected VehicleState state;
-    private final Random random = new Random();
 
     protected float waitTimer = 0f;
     protected final float MAX_WAIT_TIME = 2.0f;
@@ -32,17 +43,29 @@ public abstract class Vehicle {
     public int currentStopIndex = 0;
     protected List<Vector2> activePath = new ArrayList<>();
 
+    private VehicleMovementPath movementPath;
+    private int nextMovementWaypointIndex;
+    private float pathDistance;
+    private final Vector2 renderGridPosition = new Vector2();
+    private final Vector2 renderTangent = new Vector2();
+
     public Vehicle(int startX, int startY) {
         this.currentX = startX;
         this.currentY = startY;
         this.targetX = startX;
         this.targetY = startY;
+        this.previousX = startX;
+        this.previousY = startY;
         this.progress = 0f;
+        this.currentSpeed = 0f;
+        this.targetSpeed = 0f;
+        this.movementSpeedScale = 0f;
         this.currentHeading = Direction.SOUTH;
         this.state = VehicleState.IDLE;
+        this.renderGridPosition.set(startX, startY);
+        this.renderTangent.set(directionToVector(currentHeading));
     }
 
-    // --- FIX: Restored your teammate's method so Bus, Truck, and Van can override it! ---
     public abstract boolean canCarry(CargoType type);
     public abstract boolean isFacilityRelated(Facility facility);
     public abstract void interactWithFacility(Facility facility, GameModel model);
@@ -51,162 +74,333 @@ public abstract class Vehicle {
 
     public void update(float delta, GameModel model) {
         if (model == null) return;
+
         Map map = model.getMap();
         if (state == VehicleState.FROZEN || state == VehicleState.MAINTENANCE) return;
+
         if (state == VehicleState.LOADING || state == VehicleState.WAITING) {
             waitTimer += delta;
             if (waitTimer >= MAX_WAIT_TIME) {
-                // Done loading! Drive away.
                 waitTimer = 0f;
                 state = VehicleState.MOVING;
-                pickNextDestination(map);
+                ensureMovementPath(map);
             }
             return;
-        }// Don't process movement while parked!
-
-        // 1. If we are perfectly centered on a tile, figure out where to go next!
-        if (currentX == targetX && currentY == targetY) {
-            checkStopAndLoad(model);
-            if (state != VehicleState.LOADING) {
-                pickNextDestination(map);
-            }
         }
 
-        // 2. If we have a destination, drive towards it smoothly!
+        if (movementPath == null || isPathComplete()) {
+            if (currentX == targetX && currentY == targetY && checkStopAndLoad(model)) {
+                stopMotion();
+                return;
+            }
+            ensureMovementPath(map);
+        }
+
         if (state == VehicleState.MOVING) {
-            progress += speed * delta;
+            advanceAlongPath(delta, model);
+        }
+    }
 
-            if (progress >= 1.0f) {
-                currentX = targetX;
-                currentY = targetY;
-                progress = 0f;
+    private boolean checkStopAndLoad(GameModel model) {
+        Map map = model.getMap();
+        if (map == null || !map.hasStopAt(currentX, currentY)) {
+            return false;
+        }
 
-                checkStopAndLoad(model);
-                if (state != VehicleState.LOADING) {
-                    pickNextDestination(map);
+        System.out.println("\n--- TRUCK AT (" + currentX + ", " + currentY + ") ---");
+        System.out.println("1. STOP FOUND! Rolling down the window to check neighbors...");
+
+        int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+
+        for (int[] dir : directions) {
+            int checkX = currentX + dir[0];
+            int checkY = currentY + dir[1];
+
+            if (!map.isInBounds(checkX, checkY)) continue;
+
+            Tile neighborTile = map.getTile(checkX, checkY);
+            System.out.println("  -> Looking at neighbor (" + checkX + ", " + checkY + "): It is a " + neighborTile.getClass().getSimpleName());
+
+            if (neighborTile instanceof FacilityTile) {
+                Facility facility = ((FacilityTile) neighborTile).getFacility();
+                System.out.println("  -> FACILITY TILE SPOTTED! Belongs to: " + facility.getName());
+                System.out.println("  -> Asking Truck if it cares about this facility...");
+
+                if (isFacilityRelated(facility)) {
+                    System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
+                    state = VehicleState.LOADING;
+                    interactWithFacility(facility, model);
+                    return true;
+                }
+
+                System.out.println("  -> FAILED: Truck says this facility is irrelevant.");
+            } else if (neighborTile instanceof CityTile) {
+                City city = ((CityTile) neighborTile).getCity();
+
+                if (isCityRelated(city)) {
+                    System.out.println("  -> SUCCESS! Bus is hitting the brakes to load/unload at City!");
+                    state = VehicleState.LOADING;
+                    interactWithCity(city, model);
+                    return true;
                 }
             }
-        } else if (state == VehicleState.IDLE) {
-            pickNextDestination(map); // Kickstart movement if idle
         }
-    }
-private boolean checkStopAndLoad(GameModel model) {
-       Map map= model.getMap();
-    // 1. Is there a physical Stop sign on this exact road tile?
-    if (!map.hasStopAt(currentX, currentY)) {
-        return false; // Keep driving!
-    }
-    System.out.println("\n--- TRUCK AT (" + currentX + ", " + currentY + ") ---");
-    System.out.println("1. STOP FOUND! Rolling down the window to check neighbors...");
 
-    // 2. We hit a stop! Look at the 4 adjacent tiles for a Facility.
-    int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
-
-    for (int[] dir : directions) {
-        int checkX = currentX + dir[0];
-        int checkY = currentY + dir[1];
-
-        if (!map.isInBounds(checkX, checkY)) continue;
-
-        Tile neighborTile = map.getTile(checkX, checkY);
-        System.out.println("  -> Looking at neighbor (" + checkX + ", " + checkY + "): It is a " + neighborTile.getClass().getSimpleName());
-        // 3. Did we find a facility tile?
-        if (neighborTile instanceof FacilityTile) {
-            Facility facility = ((FacilityTile) neighborTile).getFacility();
-            System.out.println("  -> FACILITY TILE SPOTTED! Belongs to: " + facility.getName());
-
-            System.out.println("  -> Asking Truck if it cares about this facility...");
-            if (isFacilityRelated(facility)) {
-                System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
-                state = VehicleState.LOADING;
-                interactWithFacility(facility,model);
-
-                return true;
-            } else {
-                System.out.println("  -> FAILED: Truck says this facility is irrelevant.");
-            }
-        }
-        else if (neighborTile instanceof CityTile) {
-            City city = ((CityTile) neighborTile).getCity(); // Assuming your CityTile has a getCity() method!
-
-            if (isCityRelated(city)) {
-                System.out.println("  -> SUCCESS! Bus is hitting the brakes to load/unload at City!");
-                state = VehicleState.LOADING;
-                interactWithCity(city, model); // NOTE: You might need to pass the model into checkStopAndLoad now!
-                return true;
-            }
-        }
+        System.out.println("-> Leaving stop. No related facility found adjacent to this stop.");
+        System.out.println("-----------------------------------\n");
+        return false;
     }
 
-    System.out.println("-> Leaving stop. No related facility found adjacent to this stop.");
-    System.out.println("-----------------------------------\n");
-    return false;
-}
-
-    private void pickNextDestination(Map map) {
-        state = VehicleState.MOVING;
-        // 1. If we don't have a route, just idle!
-        if (route == null || route.getStopCount() == 0) {
-            state = VehicleState.IDLE;
-            //System.out.println("here 1");
+    private void ensureMovementPath(Map map) {
+        if (map == null) {
+            becomeIdle();
             return;
         }
 
-        // 2. We need a new path!
-        if (activePath == null || activePath.isEmpty()) {
-            elte.games.model.core.Transport.Stop targetStop = route.getStop(currentStopIndex);
+        if (movementPath != null && !isPathComplete() && activePath != null && !activePath.isEmpty()) {
+            state = VehicleState.MOVING;
+            updateTargetFromActivePath();
+            syncRenderFromPath();
+            return;
+        }
 
-            // --- ANTI-BUG: Are we already sitting on the target? ---
-            // If yes, cross it off and immediately target the NEXT one!
+        if (route == null || route.getStopCount() == 0) {
+            becomeIdle();
+            return;
+        }
+
+        if (activePath == null) {
+            activePath = new ArrayList<>();
+        }
+
+        if (activePath.isEmpty()) {
+            Stop targetStop = route.getStop(currentStopIndex);
+
             if (currentX == targetStop.getGridX() && currentY == targetStop.getGridY()) {
                 currentStopIndex++;
                 targetStop = route.getStop(currentStopIndex);
                 System.out.println("[GPS] Already at stop. Re-routing to next stop: " + targetStop.getDisplayName());
             }
 
-            // Calculate the actual A* Path to the target
             activePath = RoadPathfinder.findPath(map, currentX, currentY, targetStop.getGridX(), targetStop.getGridY());
 
-            // If the path is STILL empty, the road is broken or not connected!
             if (activePath == null || activePath.isEmpty()) {
                 System.out.println("[GPS ERROR] Cannot find a connected road to " + targetStop.getDisplayName());
-                state = VehicleState.IDLE;
+                becomeIdle();
                 return;
             }
         }
 
-        // 3. Pop the next tile off the path and drive to it!
-        Vector2 nextStep = activePath.remove(0);
-        targetX = (int) nextStep.x;
-        targetY = (int) nextStep.y;
-
-        // 4. Calculate visual truck rotation
-        if (targetY > currentY) currentHeading = Direction.NORTH;
-        else if (targetY < currentY) currentHeading = Direction.SOUTH;
-        else if (targetX > currentX) currentHeading = Direction.EAST;
-        else if (targetX < currentX) currentHeading = Direction.WEST;
+        movementPath = VehicleMovementPath.fromTilePath(currentX, currentY, activePath);
+        pathDistance = 0f;
+        nextMovementWaypointIndex = movementPath.getWaypointCount() > 1 ? 1 : 0;
+        updateTargetFromActivePath();
+        syncRenderFromPath();
+        state = VehicleState.MOVING;
     }
+
+    private void advanceAlongPath(float delta, GameModel model) {
+        if (delta <= 0f || movementPath == null || movementPath.getLength() <= EPSILON) {
+            return;
+        }
+
+        updateSpeed(delta);
+        float distanceToTravel = currentSpeed * delta;
+
+        while (distanceToTravel > EPSILON && state == VehicleState.MOVING && movementPath != null) {
+            if (nextMovementWaypointIndex >= movementPath.getWaypointCount()) {
+                finishPathAtCurrentTile();
+                return;
+            }
+
+            VehicleMovementPath.Waypoint nextWaypoint = movementPath.getWaypoint(nextMovementWaypointIndex);
+            float distanceToWaypoint = nextWaypoint.getDistance() - pathDistance;
+
+            if (distanceToWaypoint <= distanceToTravel + EPSILON) {
+                pathDistance = nextWaypoint.getDistance();
+                syncRenderFromPath();
+                distanceToTravel = Math.max(0f, distanceToTravel - Math.max(0f, distanceToWaypoint));
+
+                arriveAtWaypoint(nextWaypoint, model);
+                if (state != VehicleState.MOVING) {
+                    return;
+                }
+
+                if (activePath == null || activePath.isEmpty()) {
+                    finishPathAtCurrentTile();
+                    return;
+                }
+
+                updateTargetFromActivePath();
+                updateProgressFromPath();
+            } else {
+                pathDistance += distanceToTravel;
+                syncRenderFromPath();
+                updateProgressFromPath();
+                return;
+            }
+        }
+    }
+
+    private void arriveAtWaypoint(VehicleMovementPath.Waypoint waypoint, GameModel model) {
+        previousX = currentX;
+        previousY = currentY;
+        currentX = waypoint.getX();
+        currentY = waypoint.getY();
+
+        if (activePath != null && !activePath.isEmpty()) {
+            activePath.remove(0);
+        }
+
+        nextMovementWaypointIndex++;
+        progress = 0f;
+        updateTargetFromActivePath();
+
+        if (checkStopAndLoad(model)) {
+            stopMotion();
+        }
+    }
+
+    private void finishPathAtCurrentTile() {
+        movementPath = null;
+        pathDistance = 0f;
+        nextMovementWaypointIndex = 0;
+        targetX = currentX;
+        targetY = currentY;
+        progress = 0f;
+    }
+
+    private boolean isPathComplete() {
+        return movementPath != null && pathDistance >= movementPath.getLength() - EPSILON;
+    }
+
+    private void updateSpeed(float delta) {
+        float speedScale = movementPath.getMinimumSpeedScale(pathDistance, TURN_SLOWDOWN_LOOKAHEAD_GRID);
+        targetSpeed = speed * speedScale;
+        float maxChange = (targetSpeed < currentSpeed ? BRAKING_GRID_PER_SECOND : ACCELERATION_GRID_PER_SECOND) * delta;
+        currentSpeed = moveTowards(currentSpeed, targetSpeed, maxChange);
+        movementSpeedScale = speed <= EPSILON ? 0f : currentSpeed / speed;
+    }
+
+    private float moveTowards(float current, float target, float maxChange) {
+        if (Math.abs(target - current) <= maxChange) {
+            return target;
+        }
+        return current + Math.signum(target - current) * maxChange;
+    }
+
+    private void updateTargetFromActivePath() {
+        if (activePath != null && !activePath.isEmpty()) {
+            Vector2 nextStep = activePath.get(0);
+            targetX = Math.round(nextStep.x);
+            targetY = Math.round(nextStep.y);
+        } else {
+            targetX = currentX;
+            targetY = currentY;
+        }
+    }
+
+    private void syncRenderFromPath() {
+        if (movementPath == null) {
+            renderGridPosition.set(currentX, currentY);
+            if (renderTangent.isZero(EPSILON)) {
+                renderTangent.set(directionToVector(currentHeading));
+            }
+            return;
+        }
+
+        VehicleMovementPath.Sample sample = movementPath.sample(pathDistance);
+        renderGridPosition.set(sample.getPosition());
+        Vector2 tangent = sample.getTangent();
+        if (!tangent.isZero(EPSILON)) {
+            renderTangent.set(tangent);
+            currentHeading = headingFromTangent(tangent);
+        }
+    }
+
+    private void updateProgressFromPath() {
+        if (movementPath == null
+            || nextMovementWaypointIndex <= 0
+            || nextMovementWaypointIndex >= movementPath.getWaypointCount()) {
+            progress = 0f;
+            return;
+        }
+
+        float previousDistance = movementPath.getWaypoint(nextMovementWaypointIndex - 1).getDistance();
+        float nextDistance = movementPath.getWaypoint(nextMovementWaypointIndex).getDistance();
+        float span = nextDistance - previousDistance;
+        progress = span <= EPSILON ? 0f : clamp01((pathDistance - previousDistance) / span);
+    }
+
+    private void stopMotion() {
+        currentSpeed = 0f;
+        targetSpeed = 0f;
+        movementSpeedScale = 0f;
+    }
+
+    private void becomeIdle() {
+        state = VehicleState.IDLE;
+        activePath.clear();
+        movementPath = null;
+        pathDistance = 0f;
+        nextMovementWaypointIndex = 0;
+        targetX = currentX;
+        targetY = currentY;
+        progress = 0f;
+        stopMotion();
+        renderGridPosition.set(currentX, currentY);
+    }
+
     public Direction getCurrentHeading() {
         return currentHeading;
+    }
+
+    public int getPreviousX() {
+        return previousX;
+    }
+
+    public int getPreviousY() {
+        return previousY;
+    }
+
+    public float getMovementSpeedScale() {
+        return movementSpeedScale;
+    }
+
+    public Vector2 getRenderGridPosition() {
+        return renderGridPosition.cpy();
+    }
+
+    public Vector2 getRenderTangent() {
+        return renderTangent.cpy();
+    }
+
+    public float getCurrentSpeed() {
+        return currentSpeed;
     }
 
     public void setRoute(Route route) {
         this.route = route;
         this.activePath.clear();
+        this.movementPath = null;
+        this.pathDistance = 0f;
+        this.nextMovementWaypointIndex = 0;
+        this.progress = 0f;
+        this.targetX = currentX;
+        this.targetY = currentY;
+        this.renderGridPosition.set(currentX, currentY);
 
         if (route == null || route.getStopCount() == 0) {
             this.currentStopIndex = 0;
+            becomeIdle();
             return;
         }
 
-        // --- NEW: Dispatch Logic (Find the nearest stop to start at!) ---
         int bestIndex = 0;
         int minDistance = Integer.MAX_VALUE;
 
         for (int i = 0; i < route.getStopCount(); i++) {
-            elte.games.model.core.Transport.Stop stop = route.getStop(i);
-
-            // Calculate Manhattan distance to this stop
+            Stop stop = route.getStop(i);
             int dist = Math.abs(currentX - stop.getGridX()) + Math.abs(currentY - stop.getGridY());
 
             if (dist < minDistance) {
@@ -216,7 +410,7 @@ private boolean checkStopAndLoad(GameModel model) {
         }
 
         this.currentStopIndex = bestIndex;
-        System.out.println("[Dispatch]" + getClass().getName() +" received route. Nearest starting stop is Stop #" + (bestIndex + 1));
+        System.out.println("[Dispatch]" + getClass().getName() + " received route. Nearest starting stop is Stop #" + (bestIndex + 1));
     }
 
     public Route getRoute() {
@@ -225,5 +419,26 @@ private boolean checkStopAndLoad(GameModel model) {
 
     public int getCurrentStopIndex() {
         return currentStopIndex;
+    }
+
+    private Direction headingFromTangent(Vector2 tangent) {
+        if (Math.abs(tangent.x) >= Math.abs(tangent.y)) {
+            return tangent.x >= 0f ? Direction.EAST : Direction.WEST;
+        }
+        return tangent.y >= 0f ? Direction.NORTH : Direction.SOUTH;
+    }
+
+    private Vector2 directionToVector(Direction direction) {
+        switch (direction) {
+            case NORTH: return new Vector2(0f, 1f);
+            case SOUTH: return new Vector2(0f, -1f);
+            case EAST: return new Vector2(1f, 0f);
+            case WEST: return new Vector2(-1f, 0f);
+            default: return new Vector2(0f, 1f);
+        }
+    }
+
+    private float clamp01(float value) {
+        return Math.max(0f, Math.min(1f, value));
     }
 }
