@@ -16,6 +16,7 @@ import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
 import elte.games.model.core.Transport.Van;
 import elte.games.model.core.Transport.Vehicle;
+import elte.games.enums.BridgeType;
 import elte.games.enums.Direction;
 import elte.games.model.core.map.*;
 
@@ -33,6 +34,22 @@ public class WorldRenderer {
     // Custom dimensions you set!
     private final float TILE_WIDTH  = 132f;
     private final float TILE_HEIGHT = 66f;
+    private static final float CONCRETE_BRIDGE_RENDER_WIDTH = 132f;
+    private static final float CONCRETE_BRIDGE_RENDER_HEIGHT = 99f;
+    private static final int WOOD_BRIDGE_WE_SRC_X = 190;
+    private static final int WOOD_BRIDGE_WE_SRC_Y = 80;
+    private static final int WOOD_BRIDGE_NS_SRC_X = 165;
+    private static final int WOOD_BRIDGE_NS_SRC_Y = 45;
+    private static final int WOOD_BRIDGE_SRC_WIDTH = 300;
+    private static final int WOOD_BRIDGE_SRC_HEIGHT = 225;
+    private static final int SUSPENSION_BRIDGE_WE_SRC_X = 215;
+    private static final int SUSPENSION_BRIDGE_WE_SRC_Y = 40;
+    private static final int SUSPENSION_BRIDGE_NS_SRC_X = 215;
+    private static final int SUSPENSION_BRIDGE_NS_SRC_Y = 40;
+    private static final int SUSPENSION_BRIDGE_START_WE_SRC_Y = 15;
+    private static final int SUSPENSION_BRIDGE_START_NS_SRC_Y = 15;
+    private static final int SUSPENSION_BRIDGE_SRC_WIDTH = 260;
+    private static final int SUSPENSION_BRIDGE_SRC_HEIGHT = 195;
     private static final float VEHICLE_ROAD_CENTER_SCREEN_X = 66f;
     // Road/bridge sprites are 132x99; their asphalt center is above the logical 66px diamond center.
     private static final float VEHICLE_ROAD_CENTER_SCREEN_Y = 44f;
@@ -74,7 +91,11 @@ public class WorldRenderer {
     // --- BULLETPROOF TEXTURE LOADER ---
     private void loadTextures() {
         String[] landscapes = {
-            "grass", "water", "dirt", "sand", "bridge_we", "bridge_ns", // Bridge_ns is here!
+            "grass", "water", "dirt", "sand",
+            "bridge_we", "bridge_ns",
+            "woodBridge_we", "woodBridge_ns",
+            "susBridgeStart_we", "susBridgeStart_ns",
+            "susBridgeEnd_we", "susBridgeEnd_ns",
             "forest_1_trees", "forest_2_trees", "forest_3_trees", "forest_4_trees",
             "road_straight_ns", "road_straight_we",
             "road_curve_ne", "road_curve_nw", "road_curve_se", "road_curve_sw",
@@ -124,10 +145,15 @@ public class WorldRenderer {
                     Tile tile = tiles[y][x];
                     if (tile == null) continue;
 
-                    Texture tex = pickTexture(tile, x, y, tiles, mapWidth, mapHeight);
-                    if (tex != null) {
+                    if (tile instanceof BridgeTile) {
                         Vector2 pos = gridToIso(x, y);
-                        batch.draw(tex, pos.x, pos.y);
+                        drawBridgeTile((BridgeTile) tile, pos, x, y, tiles, mapWidth, mapHeight);
+                    } else {
+                        Texture tex = pickTexture(tile, x, y, tiles, mapWidth, mapHeight);
+                        if (tex != null) {
+                            Vector2 pos = gridToIso(x, y);
+                            batch.draw(tex, pos.x, pos.y);
+                        }
                     }
 
                     Stop stop = stopsByTile.get(toTileKey(x, y));
@@ -347,7 +373,6 @@ public class WorldRenderer {
     }
 
     private Texture pickTexture(Tile tile, int x, int y, Tile[][] tiles, int w, int h) {
-        if (tile instanceof BridgeTile) return determineBridgeTexture((BridgeTile) tile);
         if (tile instanceof RoadTile) return determineRoadTexture((RoadTile) tile);
         if (tile instanceof WaterTile) return get("water");
         if (tile instanceof ForestTile) {
@@ -370,13 +395,109 @@ public class WorldRenderer {
         return get("grass");
     }
 
-    private Texture determineBridgeTexture(BridgeTile bridge) {
+    private void drawBridgeTile(BridgeTile bridge, Vector2 tilePos, int x, int y, Tile[][] tiles, int w, int h) {
+        BridgeType bridgeType = bridge.getBridgeType();
+        String direction = getBridgeOrientationSuffix(bridge);
+
+        if (bridgeType == BridgeType.WOODEN) {
+            drawWoodenBridgeTile(direction, tilePos);
+            return;
+        }
+
+        drawConcreteBridgeTile(direction, tilePos);
+        if (bridgeType == BridgeType.SUSPENSION) {
+            SuspensionPiece piece = determineSuspensionPiece(direction, x, y, tiles, w, h);
+            if (piece != SuspensionPiece.MIDDLE) {
+                drawSuspensionEndpointOverlay(direction, piece, tilePos);
+            }
+        }
+    }
+
+    private void drawConcreteBridgeTile(String direction, Vector2 tilePos) {
+        Texture texture = get("bridge_" + direction);
+        if (texture != null) {
+            batch.draw(texture, tilePos.x, tilePos.y, CONCRETE_BRIDGE_RENDER_WIDTH, CONCRETE_BRIDGE_RENDER_HEIGHT);
+        }
+    }
+
+    private void drawWoodenBridgeTile(String direction, Vector2 tilePos) {
+        Texture texture = get("woodBridge_" + direction);
+        if (texture == null) {
+            drawConcreteBridgeTile(direction, tilePos);
+            return;
+        }
+
+        if ("ns".equals(direction)) {
+            drawBridgeCrop(texture, tilePos,
+                WOOD_BRIDGE_NS_SRC_X, WOOD_BRIDGE_NS_SRC_Y,
+                WOOD_BRIDGE_SRC_WIDTH, WOOD_BRIDGE_SRC_HEIGHT);
+            return;
+        }
+
+        drawBridgeCrop(texture, tilePos,
+            WOOD_BRIDGE_WE_SRC_X, WOOD_BRIDGE_WE_SRC_Y,
+            WOOD_BRIDGE_SRC_WIDTH, WOOD_BRIDGE_SRC_HEIGHT);
+    }
+
+    private SuspensionPiece determineSuspensionPiece(String direction, int x, int y, Tile[][] tiles, int w, int h) {
+        boolean hasNegativeBridge;
+        boolean hasPositiveBridge;
+        if ("ns".equals(direction)) {
+            hasNegativeBridge = isSuspensionBridgeAt(x, y - 1, tiles, w, h);
+            hasPositiveBridge = isSuspensionBridgeAt(x, y + 1, tiles, w, h);
+        } else {
+            hasNegativeBridge = isSuspensionBridgeAt(x - 1, y, tiles, w, h);
+            hasPositiveBridge = isSuspensionBridgeAt(x + 1, y, tiles, w, h);
+        }
+
+        if (!hasNegativeBridge) return SuspensionPiece.START;
+        if (!hasPositiveBridge) return SuspensionPiece.END;
+        return SuspensionPiece.MIDDLE;
+    }
+
+    private boolean isSuspensionBridgeAt(int x, int y, Tile[][] tiles, int w, int h) {
+        if (x < 0 || x >= w || y < 0 || y >= h) {
+            return false;
+        }
+        Tile tile = tiles[y][x];
+        return tile instanceof BridgeTile
+            && ((BridgeTile) tile).getBridgeType() == BridgeType.SUSPENSION;
+    }
+
+    private void drawSuspensionEndpointOverlay(String direction, SuspensionPiece piece, Vector2 tilePos) {
+        String textureName = (piece == SuspensionPiece.START ? "susBridgeStart_" : "susBridgeEnd_") + direction;
+        Texture texture = get(textureName);
+        if (texture == null) {
+            return;
+        }
+
+        int srcX = "ns".equals(direction) ? SUSPENSION_BRIDGE_NS_SRC_X : SUSPENSION_BRIDGE_WE_SRC_X;
+        int srcY;
+        if (piece == SuspensionPiece.START) {
+            srcY = "ns".equals(direction) ? SUSPENSION_BRIDGE_START_NS_SRC_Y : SUSPENSION_BRIDGE_START_WE_SRC_Y;
+        } else {
+            srcY = "ns".equals(direction) ? SUSPENSION_BRIDGE_NS_SRC_Y : SUSPENSION_BRIDGE_WE_SRC_Y;
+        }
+        drawBridgeCrop(texture, tilePos, srcX, srcY, SUSPENSION_BRIDGE_SRC_WIDTH, SUSPENSION_BRIDGE_SRC_HEIGHT);
+    }
+
+    private void drawBridgeCrop(Texture texture, Vector2 tilePos, int srcX, int srcY, int srcWidth, int srcHeight) {
+        batch.draw(texture, tilePos.x, tilePos.y, CONCRETE_BRIDGE_RENDER_WIDTH, CONCRETE_BRIDGE_RENDER_HEIGHT,
+            srcX, srcY, srcWidth, srcHeight, false, false);
+    }
+
+    private String getBridgeOrientationSuffix(BridgeTile bridge) {
         Set<Direction> conns = bridge.getConnections();
         if (conns.contains(Direction.NORTH) || conns.contains(Direction.SOUTH)) {
-            return get("bridge_ns");
+            return "ns";
         }
-        return get("bridge_we");
+        if (conns.contains(Direction.EAST) || conns.contains(Direction.WEST)) {
+            return "we";
+        }
+        return bridge.isHorizontal() ? "we" : "ns";
     }
+
+    private enum SuspensionPiece { START, MIDDLE, END }
 
     private Texture pickCityTexture(CityTile ct, int x, int y) {
         java.util.List<Tile> cityTiles = ct.getCity().getTiles();

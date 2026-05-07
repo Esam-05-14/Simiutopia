@@ -81,6 +81,11 @@ public class InputHandler extends InputAdapter {
         System.out.println("Mode switched to: " + currentMode + " [" + bridgeType + "]");
     }
 
+    public void updateSelectedBridgeType(BridgeType bridgeType) {
+        this.selectedBridgeType = bridgeType;
+        System.out.println("Selected bridge type updated to: " + bridgeType);
+    }
+
     public boolean toggleStopPlacementMode() {
         if (currentMode == InputMode.PLACE_STOP) {
             setMode(InputMode.CAMERA_DRAG, null);
