@@ -183,7 +183,15 @@ public class Map {
             } else {
                 tiles[y][x] = new GrassTile(x, y); // Restores the grass
             }
+            removeStopAt(x, y);
         }
+    }
+
+    private void removeStopAt(int x, int y) {
+        if (stops == null || stops.isEmpty()) {
+            return;
+        }
+        stops.removeIf(stop -> stop.getGridX() == x && stop.getGridY() == y);
     }
 
     private void updateRoadConnections(int x, int y) {

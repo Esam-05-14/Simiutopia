@@ -1,13 +1,17 @@
 package elte.games.model.core;
 
 import com.badlogic.gdx.math.Vector2;
-import elte.games.model.core.Transport.Truck;
-import elte.games.model.core.Transport.Vehicle;
 import elte.games.enums.CargoType;
 import elte.games.enums.TileType;
 import elte.games.enums.TruckType;
+import elte.games.model.core.Economy.EconomyManager;
+import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.map.ForestTile;
+import elte.games.model.core.map.GrassTile;
+import elte.games.model.core.map.Map;
 import elte.games.model.core.map.RoadTile;
+import elte.games.model.core.map.Tile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +51,31 @@ class GameModelTest {
         assertEquals(expectedBalance, model.getEconomy().getBalance(),
             "GameModel should trigger daily maintenance deduction on a new day");
     }
+
+    @Test
+    void updateIncludesVehicleMaintenanceInDailyCost() {
+        model.setMap(emptyMap(3, 3));
+        model.addVehicle(new Truck(0, 0, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER));
+        model.addVehicle(new Truck(1, 0, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER));
+        long startingBalance = model.getEconomy().getBalance();
+
+        model.update(24.0f);
+
+        assertEquals(600L, model.getTotalDailyMaintenance());
+        assertEquals(startingBalance - 600L, model.getEconomy().getBalance());
+    }
+
+    @Test
+    void updateSetsGameOverWhenMaintenanceTriggersBankruptcy() {
+        model.setMap(emptyMap(3, 3));
+        model.setEconomy(new EconomyManager(-499L, -500L));
+
+        model.update(24.0f);
+
+        assertTrue(model.isGameOver());
+        assertEquals(-999L, model.getEconomy().getBalance());
+    }
+
     @Test
     void testBuildRoadPath_AddsRoadsToMap() {
         // Arrange: Create a path of 3 tiles
@@ -101,5 +130,24 @@ class GameModelTest {
         Vehicle v = new Truck(10,10, TruckType.PAPER_TRUCK , CargoType.TIN_PAPER);
         model.addVehicle(v);
         assertTrue(model.hasVehicleAt(10,10));
+    }
+
+    private Map emptyMap(int width, int height) {
+        Map map = new Map();
+        map.setWidth(width);
+        map.setHeight(height);
+
+        Tile[][] tiles = new Tile[height][width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                tiles[y][x] = new GrassTile(x, y);
+            }
+        }
+
+        map.setTiles(tiles);
+        map.setCities(new ArrayList<>());
+        map.setFacilities(new ArrayList<>());
+        map.setStops(new ArrayList<>());
+        return map;
     }
 }

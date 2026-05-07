@@ -37,23 +37,16 @@ class FacilityTest {
         assertEquals(0f, factory.getProductionTimer(), "Timer should be reset to 0");
     }
 
-    //@Test
-//    void testProduce_FailsIfOutputIsFull() {
-//        // Arrange: Artificially fill the output warehouse to the max (50)
-//        while (factory.getCurrentOutputAmount() < factory.getMaxOutputStorage()) {
-//            factory.produce();
-//        }
-//
-//        // Record input before trying to produce again
-//        int inputBefore = factory.getCurrentInputAmount();
-//
-//        // Act: Try to produce one more time
-//        factory.produce();
-//
-//        // Assert: Nothing should happen because output is full!
-//        assertEquals(50, factory.getCurrentOutputAmount(), "Output should not exceed max storage");
-//        assertEquals(inputBefore, factory.getCurrentInputAmount(), "Input should not be consumed if output is full");
-//    }
+    @Test
+    void produceDoesNotConsumeInputWhenOutputStorageIsFull() {
+        factory.setCurrentInputAmount(20);
+        factory.setCurrentOutputAmount(factory.getMaxOutputStorage());
+
+        factory.produce();
+
+        assertEquals(factory.getMaxOutputStorage(), factory.getCurrentOutputAmount());
+        assertEquals(20, factory.getCurrentInputAmount());
+    }
 
     @Test
     void testAcceptDelivery_ValidCargo() {

@@ -1,10 +1,13 @@
 package elte.games.model.core.map;
 
 
+import elte.games.enums.CargoType;
+import elte.games.enums.FacilityType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -113,6 +116,23 @@ class RoadPlacementTest {
         map.removeRoadByCoordinates(7, 7);
         Tile after = map.getTile(7, 7);
         assertInstanceOf(GrassTile.class, after);
+    }
+
+    @Test
+    void removeRoadWithStopDoesNotLeaveStopOnNonRoadTile() {
+        List<Tile> facTiles = new ArrayList<>();
+        Facility facility = new Facility(1, "Factory", facTiles,
+            FacilityType.PAPER_FACTORY, CargoType.TIN_PAPER, CargoType.PROCESSED_PAPER, 50, 50, 1.0f);
+        FacilityTile facilityTile = new FacilityTile(4, 5, facility);
+        facTiles.add(facilityTile);
+        map.setTile(4, 5, facilityTile);
+        map.addRoadByCoordinates(5, 5);
+        assertTrue(map.tryPlaceStop(5, 5).isSuccess());
+
+        map.removeRoadByCoordinates(5, 5);
+
+        assertInstanceOf(GrassTile.class, map.getTile(5, 5));
+        assertFalse(map.hasStopAt(5, 5));
     }
 
     @Test
