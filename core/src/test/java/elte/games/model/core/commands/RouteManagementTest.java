@@ -186,6 +186,33 @@ class RouteManagementTest {
         assertTrue(model.getAllRoutes().isEmpty());
     }
 
+    @Test
+    void nullStopListIsRejected() {
+        ActionResult result = service.createRouteFromStops("NoStops", null);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("at least 2 stops"));
+        assertTrue(model.getAllRoutes().isEmpty());
+    }
+
+    @Test
+    void routeWithFewerThanTwoStopsIsRejected() {
+        ActionResult result = service.createRouteFromStops("TooShort", List.of(stopA));
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("at least 2 stops"));
+        assertTrue(model.getAllRoutes().isEmpty());
+    }
+
+    @Test
+    void routeWithDuplicateStopsIsRejected() {
+        ActionResult result = service.createRouteFromStops("DuplicateStops", List.of(stopA, stopA));
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("duplicate"));
+        assertTrue(model.getAllRoutes().isEmpty());
+    }
+
     // --- Existing spawn flow unchanged ---
 
     @Test

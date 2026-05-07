@@ -147,6 +147,8 @@ nb-configuration.xml
 
 AGENTS.md
 PLANS.md
+CLAUDE.md
+test-strategy.md
 
 ## OS-Specific:
 .DS_Store

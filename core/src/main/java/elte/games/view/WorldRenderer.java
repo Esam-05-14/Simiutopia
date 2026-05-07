@@ -11,7 +11,10 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Bus;
 import elte.games.model.core.Transport.Stop;
+import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.Van;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.enums.Direction;
 import elte.games.model.core.map.*;
@@ -35,6 +38,16 @@ public class WorldRenderer {
     private static final float VEHICLE_ROAD_CENTER_SCREEN_Y = 44f;
     private static final float VEHICLE_SPRITE_GROUND_FACTOR_Y = 0.25f;
     private static final float VEHICLE_SPRITE_GROUND_OFFSET_Y_PIXELS = 0f;
+    private static final String TRUCK_TEXTURE_BASE = "truckRed1";
+    private static final String VAN_TEXTURE_BASE = "vanSilver";
+    private static final String BUS_TEXTURE_BASE = "busBlue";
+    private static final String FALLBACK_VEHICLE_TEXTURE_BASE = TRUCK_TEXTURE_BASE;
+    private static final String[] VEHICLE_TEXTURE_BASES = {
+        TRUCK_TEXTURE_BASE, VAN_TEXTURE_BASE, BUS_TEXTURE_BASE
+    };
+    private static final String[] VEHICLE_TEXTURE_DIRECTIONS = {
+        "e", "n", "s", "w", "ne", "nw", "se", "sw"
+    };
     private static final float STOP_WIDTH_TILE_SCALE = 0.22f;
     private static final float STOP_GROUND_BASE_X = 0.50f;
     private static final float STOP_GROUND_BASE_Y = 0.27f;
@@ -83,13 +96,12 @@ public class WorldRenderer {
             if (fh.exists()) textures.put(name, new Texture(fh));
         }
 
-        String[] vehicles = {
-            "truckRed1_e", "truckRed1_n", "truckRed1_s", "truckRed1_w",
-            "truckRed1_ne", "truckRed1_nw", "truckRed1_se", "truckRed1_sw"
-        };
-        for (String name : vehicles) {
-            FileHandle fh = Gdx.files.internal("vehicles/" + name + ".png");
-            if (fh.exists()) textures.put(name, new Texture(fh));
+        for (String base : VEHICLE_TEXTURE_BASES) {
+            for (String direction : VEHICLE_TEXTURE_DIRECTIONS) {
+                String name = base + "_" + direction;
+                FileHandle fh = Gdx.files.internal("vehicles/" + name + ".png");
+                if (fh.exists()) textures.put(name, new Texture(fh));
+            }
         }
     }
 
@@ -163,15 +175,15 @@ public class WorldRenderer {
             for (Vehicle v : model.getVehiclesView()) {
                 Vector2 groundPos = getVehicleGroundScreenPosition(v);
                 String texName = getVehicleTextureName(v);
-                Texture truckTex = get(texName);
+                Texture vehicleTex = get(texName);
 
-                if (truckTex != null) {
+                if (vehicleTex != null) {
                     // Keep vehicles grounded on asphalt using the established road-centered anchor.
-                    float centerX = groundPos.x - (truckTex.getWidth() / 2f);
+                    float centerX = groundPos.x - (vehicleTex.getWidth() / 2f);
                     float centerY = groundPos.y
-                        - (truckTex.getHeight() * VEHICLE_SPRITE_GROUND_FACTOR_Y)
+                        - (vehicleTex.getHeight() * VEHICLE_SPRITE_GROUND_FACTOR_Y)
                         + VEHICLE_SPRITE_GROUND_OFFSET_Y_PIXELS;
-                    batch.draw(truckTex, centerX, centerY);
+                    batch.draw(vehicleTex, centerX, centerY);
                 }
             }
         }
@@ -436,6 +448,28 @@ public class WorldRenderer {
     }
 
     private String getVehicleTextureName(Vehicle v) {
+        String direction = getVehicleDirectionSuffix(v);
+        String vehicleTextureName = getVehicleTypeKey(v) + "_" + direction;
+        if (get(vehicleTextureName) != null) {
+            return vehicleTextureName;
+        }
+
+        String fallbackTextureName = FALLBACK_VEHICLE_TEXTURE_BASE + "_" + direction;
+        if (get(fallbackTextureName) != null) {
+            return fallbackTextureName;
+        }
+
+        return FALLBACK_VEHICLE_TEXTURE_BASE + "_ne";
+    }
+
+    private String getVehicleTypeKey(Vehicle v) {
+        if (v instanceof Van) return VAN_TEXTURE_BASE;
+        if (v instanceof Bus) return BUS_TEXTURE_BASE;
+        if (v instanceof Truck) return TRUCK_TEXTURE_BASE;
+        return FALLBACK_VEHICLE_TEXTURE_BASE;
+    }
+
+    private String getVehicleDirectionSuffix(Vehicle v) {
         Vector2 motionGrid = v.getRenderTangent();
         float motionGridX = motionGrid.x;
         float motionGridY = motionGrid.y;
@@ -451,10 +485,10 @@ public class WorldRenderer {
         float motionScreenX = (motionGridX - motionGridY) * (TILE_WIDTH / 2f);
         float motionScreenY = (motionGridX + motionGridY) * (TILE_HEIGHT / 2f);
 
-        if (motionScreenX >= 0f && motionScreenY >= 0f) return "truckRed1_ne";
-        if (motionScreenX < 0f && motionScreenY >= 0f) return "truckRed1_nw";
-        if (motionScreenX >= 0f && motionScreenY < 0f) return "truckRed1_se";
-        return "truckRed1_sw";
+        if (motionScreenX >= 0f && motionScreenY >= 0f) return "ne";
+        if (motionScreenX < 0f && motionScreenY >= 0f) return "nw";
+        if (motionScreenX >= 0f && motionScreenY < 0f) return "se";
+        return "sw";
     }
 
     private Texture get(String key) {

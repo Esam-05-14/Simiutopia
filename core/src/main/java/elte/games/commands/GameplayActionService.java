@@ -17,7 +17,9 @@ import elte.games.model.core.map.BridgeTile;
 import elte.games.model.core.map.*;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class GameplayActionService implements GameplayCommands {
     private static final int MIN_BRIDGE_WATER_SPAN_TILES = 2;
@@ -453,6 +455,12 @@ public final class GameplayActionService implements GameplayCommands {
         if (model.isRouteNameTaken(routeName)) {
             return ActionResult.fail("Route name '" + routeName + "' is already taken.");
         }
+        if (stops == null || stops.size() < 2) {
+            return ActionResult.fail("Route must contain at least 2 stops.");
+        }
+        if (hasDuplicateStops(stops)) {
+            return ActionResult.fail("Route cannot contain duplicate stops.");
+        }
 
         // Build pendingRoute (live working copy for Buy Vehicle)
         this.pendingRoute = new Route(routeName);
@@ -469,6 +477,20 @@ public final class GameplayActionService implements GameplayCommands {
 
         System.out.println("Route '" + routeName + "' created with " + stops.size() + " stops.");
         return ActionResult.ok("Route '" + routeName + "' created with " + stops.size() + " stops.");
+    }
+
+    private boolean hasDuplicateStops(List<Stop> stops) {
+        Set<Long> seenStopTiles = new HashSet<>();
+        for (Stop stop : stops) {
+            if (stop == null) {
+                return true;
+            }
+            long key = (((long) stop.getGridX()) << 32) ^ (stop.getGridY() & 0xffffffffL);
+            if (!seenStopTiles.add(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

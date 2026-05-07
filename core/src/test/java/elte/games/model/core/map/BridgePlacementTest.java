@@ -248,6 +248,63 @@ class BridgePlacementTest {
         assertTrue(result.message().contains("no bridge type"));
     }
 
+    @Test
+    void bridgeRejectsPathWithNoWaterSpan() {
+        List<GridPoint> path = horizontalPath(0, 4, 0);
+
+        ActionResult result = service.buildBridgePath(path, BridgeType.WOODEN);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("must span water"));
+    }
+
+    @Test
+    void bridgeRejectsWaterEndpoint() {
+        List<GridPoint> path = horizontalPath(5, 10, 5);
+
+        ActionResult result = service.buildBridgePath(path, BridgeType.WOODEN);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("valid land"));
+    }
+
+    @Test
+    void bridgeRejectsNonContinuousSelectedPath() {
+        List<GridPoint> path = List.of(
+            new GridPoint(3, 5),
+            new GridPoint(4, 5),
+            new GridPoint(6, 5),
+            new GridPoint(9, 5)
+        );
+
+        ActionResult result = service.buildBridgePath(path, BridgeType.WOODEN);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("not continuous"));
+    }
+
+    @Test
+    void bridgeRejectsInterruptedWaterCrossing() {
+        map.setTile(6, 5, new GrassTile(6, 5));
+        List<GridPoint> path = horizontalPath(3, 10, 5);
+
+        ActionResult result = service.buildBridgePath(path, BridgeType.WOODEN);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("water crossing must be continuous"));
+    }
+
+    @Test
+    void bridgeRejectsSingleTileWaterSpan() {
+        map.setTile(2, 4, new WaterTile(2, 4, false));
+        List<GridPoint> path = horizontalPath(0, 4, 4);
+
+        ActionResult result = service.buildBridgePath(path, BridgeType.WOODEN);
+
+        assertFalse(result.success());
+        assertTrue(result.message().contains("too short"));
+    }
+
     // --- Normal road not affected ---
 
     @Test
