@@ -76,4 +76,11 @@ public class EconomyManager {
     public List<Transaction> getTxHistory() {
         return new ArrayList<>(txHistory);
     }
+
+    public void restoreTransactions(List<Transaction> transactions) {
+        txHistory.clear();
+        if (transactions != null) {
+            txHistory.addAll(transactions);
+        }
+    }
 }

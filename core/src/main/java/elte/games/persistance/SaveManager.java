@@ -9,6 +9,9 @@ import elte.games.model.core.GameModel;
 import elte.games.model.core.Transport.*;
 import elte.games.model.core.map.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class SaveManager {
 
     private final Json json;
@@ -176,10 +179,12 @@ public class SaveManager {
         // Economy
         model.getEconomy().setBalance(data.currentBalance); // Make sure you have this setter!
 
+        List<Transaction> restoredTransactions = new ArrayList<>();
         for (SavedTransaction stx : data.txHistory) {
             Transaction tx = new Transaction(stx.timestamp, stx.amount, stx.type, stx.description);
-            model.getEconomy().getTxHistory().add(tx);
+            restoredTransactions.add(tx);
         }
+        model.getEconomy().restoreTransactions(restoredTransactions);
 
 
         // Time
@@ -223,10 +228,11 @@ public class SaveManager {
         }
 
         // --- 4. REBUILD STOPS & ROUTES ---
+        List<Stop> restoredStops = new ArrayList<>();
         for (SavedStop ss : data.stops) {
-            model.placeStopAt(ss.gridX, ss.gridY);
-            // Optional: Find the stop we just placed and restore its ID and waiting passengers
+            restoredStops.add(new Stop(ss.id, ss.gridX, ss.gridY, ss.displayName, ss.nearbyTargetName));
         }
+        model.getMap().setStops(restoredStops);
 
         for (SavedRoute sr : data.routes) {
             Route newRoute = new Route(sr.name);

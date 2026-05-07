@@ -128,6 +128,6 @@ public class Truck extends Vehicle {
     }
 
     public void setCurrentCargo(int currentCargoAmount) {
-        currentCargoAmount = currentCargoAmount;
+        this.currentCargoAmt = Math.max(0, Math.min(currentCargoAmount, maxCapacity));
     }
 }
