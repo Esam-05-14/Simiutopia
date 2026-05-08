@@ -115,6 +115,9 @@ www-test/
 /server/nbbuild/
 /shared/nbbuild/
 
+
+/assets/saves/
+
 /dist/
 /android/dist/
 /core/dist/
