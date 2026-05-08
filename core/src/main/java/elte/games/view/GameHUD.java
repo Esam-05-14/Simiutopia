@@ -16,6 +16,7 @@ import elte.games.enums.GameSpeed;
 import elte.games.persistance.SaveManager;
 import elte.games.model.core.GameTime;
 import elte.games.model.core.Transport.Stop;
+import elte.games.util.DebugLog;
 
 
 import java.util.ArrayList;
@@ -65,7 +66,7 @@ public class GameHUD {
                         // Reset the text on the Stop button just in case they were using it
                         syncStopModeIndicator(false);
 
-                        System.out.println("Tool canceled via Escape key.");
+                        DebugLog.debug("Tool canceled via Escape key.");
                         return true; // Input handled!
                     }
 
@@ -163,7 +164,7 @@ public class GameHUD {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 BridgeType selectedType = bridgeTypeSelect.getSelected();
-                System.out.println("Bridge Mode Activated! Type: " + selectedType.name());
+                DebugLog.debug("Bridge Mode Activated! Type: " + selectedType.name());
 
                 if (inputHandler != null) {
                     inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
@@ -746,7 +747,7 @@ public class GameHUD {
         exitButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                System.out.println("Shutting down game...");
+                DebugLog.debug("Shutting down game...");
                 // This safely closes the LibGDX application!
                 Gdx.app.exit();
             }

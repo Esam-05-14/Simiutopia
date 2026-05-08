@@ -6,6 +6,7 @@ import elte.games.model.core.Transport.Route;
 import elte.games.model.core.map.*;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.Transport.Truck;
+import elte.games.util.DebugLog;
 import com.badlogic.gdx.math.Vector2;
 
 import java.util.ArrayList;
@@ -83,14 +84,14 @@ public class GameModel {
         // 2. Handle Daily Events (Forest growth, Economy, etc.)
         if (isNewDay) {
             forestSystem.update(this.map);
-            System.out.println("New day! " + time.getFormattedDate());
+            DebugLog.debug("New day! " + time.getFormattedDate());
 
 
             // Deduct the expense. The method returns false if bankruptcy is reached!
             boolean isSolvent = economy.deductExpense(totalDailyMaintenance, TransactionType.MAINTENANCE);
 
             if (!isSolvent) {
-                System.out.println("BANKRUPTCY TRIGGERED!");
+                DebugLog.debug("BANKRUPTCY TRIGGERED!");
                 gameOver = true;
                 // TODO: Tell the HUD to show the Game Over screen
             }

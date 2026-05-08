@@ -2,6 +2,8 @@ package elte.games.model.core.map;
 
 import elte.games.enums.FacilityType;
 import elte.games.enums.CargoType;
+import elte.games.util.DebugLog;
+
 import java.util.List;
 
 public class Facility extends Zone {
@@ -49,7 +51,7 @@ public class Facility extends Zone {
         }
         currentOutputAmount++;
         productionTimer = 0f;
-        System.out.println(this.getName() + " produced 1 " + outputCargo.name());
+        DebugLog.debug(this.getName() + " produced 1 " + outputCargo.name());
     }
     /**
      * Called when a truck arrives to DROP OFF raw materials.

@@ -147,6 +147,7 @@ import com.badlogic.gdx.files.FileHandle;
 import elte.games.GameLauncher;
 import elte.games.model.core.GameModel;
 import elte.games.persistance.SaveManager;
+import elte.games.util.DebugLog;
 
 public class MainMenuScreen implements Screen {
     private Stage stage;
@@ -236,7 +237,7 @@ public class MainMenuScreen implements Screen {
                         if (loadedModel != null) {
                             mainGame.setScreen(new GameScreen(mainGame, loadedModel));
                         } else {
-                            System.out.println("Error loading file: " + saveName);
+                            DebugLog.debug("Error loading file: " + saveName);
                         }
                     }
                 });

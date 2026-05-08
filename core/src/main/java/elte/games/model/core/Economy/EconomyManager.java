@@ -1,5 +1,7 @@
 package elte.games.model.core.Economy;
 import elte.games.enums.TransactionType;
+import elte.games.util.DebugLog;
+
 import java.util.ArrayList;
 import java.util.List;
 public class EconomyManager {
@@ -32,8 +34,7 @@ public class EconomyManager {
         // 4. Log it in the ledger (showing the net income and acknowledging the tax)
         txHistory.add(new Transaction(netIncome, type, "Net Income: " + type.name() + " (Taxed " + Math.round((taxRate * 100) * 100.0) / 100.0 + "%)"));
 
-        // Console output for debugging
-        System.out.println("Gross: $" + grossAmount + " | Tax: -$" + taxDeduction + " | Net: $" + netIncome);
+        DebugLog.debug("Gross: $" + grossAmount + " | Tax: -$" + taxDeduction + " | Net: $" + netIncome);
     }
 
     public boolean deductExpense(long amount, TransactionType type) {
@@ -65,7 +66,7 @@ public class EconomyManager {
         // This prevents the player from setting a negative tax (free money)
         // or a 100% tax (instant game over) via the UI slider.
         this.taxRate = Math.max(0.0f, Math.min(newRate, 0.50f));
-        System.out.println("Tax rate adjusted to: " + (this.taxRate * 100) + "%");
+        DebugLog.debug("Tax rate adjusted to: " + (this.taxRate * 100) + "%");
     }
 
     public String getFinancialReport() {

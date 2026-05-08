@@ -14,6 +14,7 @@ import elte.games.commands.ActionResult;
 import elte.games.commands.GameplayCommands;
 import elte.games.commands.GridPoint;
 import elte.games.enums.BridgeType;
+import elte.games.util.DebugLog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +71,7 @@ public class InputHandler extends InputAdapter {
             currentMode = InputMode.BUILD_ROAD;
             roadStartTile = null;
         }
-        System.out.println("Mode switched to: " + currentMode);
+        DebugLog.debug("Mode switched to: " + currentMode);
     }
 
     public void setMode(InputMode mode, BridgeType bridgeType) {
@@ -78,12 +79,12 @@ public class InputHandler extends InputAdapter {
         this.selectedBridgeType = bridgeType;
         this.roadStartTile = null; // Reset unified tracker
         if (model.getMap() != null) model.getMap().getPreviewPath().clear();
-        System.out.println("Mode switched to: " + currentMode + " [" + bridgeType + "]");
+        DebugLog.debug("Mode switched to: " + currentMode + " [" + bridgeType + "]");
     }
 
     public void updateSelectedBridgeType(BridgeType bridgeType) {
         this.selectedBridgeType = bridgeType;
-        System.out.println("Selected bridge type updated to: " + bridgeType);
+        DebugLog.debug("Selected bridge type updated to: " + bridgeType);
     }
 
     public boolean toggleStopPlacementMode() {
@@ -209,13 +210,13 @@ public class InputHandler extends InputAdapter {
         if (button == Input.Buttons.LEFT) {
             if (currentMode == InputMode.ASSIGN_ROUTE) {
                 ActionResult result = gameplayCommands.addStopToRoute(x, y);
-                System.out.println(result.message());
+                DebugLog.debug(result.message());
                 return;
             }
 
             if (currentMode == InputMode.PLACE_STOP) {
                 ActionResult result = gameplayCommands.placeStop(x, y);
-                System.out.println(result.message());
+                DebugLog.debug(result.message());
                 return;
             }
 
@@ -239,7 +240,7 @@ public class InputHandler extends InputAdapter {
                 }
                 roadStartTile = null;
                 model.getMap().getPreviewPath().clear();
-                System.out.println(result.message());
+                DebugLog.debug(result.message());
             }
         } else if (button == Input.Buttons.RIGHT) {
             if ((currentMode == InputMode.BUILD_ROAD || currentMode == InputMode.BUILD_BRIDGE) && roadStartTile != null) {
@@ -248,11 +249,11 @@ public class InputHandler extends InputAdapter {
             }
             else if (currentMode != InputMode.CAMERA_DRAG) {
                 setMode(InputMode.CAMERA_DRAG, null);
-                System.out.println("[Cancel] Unequipped tool. Returned to CAMERA_DRAG.");
+                DebugLog.debug("[Cancel] Unequipped tool. Returned to CAMERA_DRAG.");
             }
             else {
                 ActionResult forestResult = gameplayCommands.clearForest(x, y);
-                System.out.println(forestResult.message());
+                DebugLog.debug(forestResult.message());
                 if (!forestResult.success()) {
                     // If there was no forest there (or we couldn't afford it), try deleting a road instead
                     ActionResult roadResult = gameplayCommands.removeRoad(x, y);
@@ -341,11 +342,11 @@ public class InputHandler extends InputAdapter {
     public void toggleAssignRouteMode() {
         if (currentMode == InputMode.ASSIGN_ROUTE) {
             setMode(InputMode.CAMERA_DRAG, null);
-            System.out.println("[UI] Toggled OFF Route Assignment Mode.");
+            DebugLog.debug("[UI] Toggled OFF Route Assignment Mode.");
         } else {
             setMode(InputMode.ASSIGN_ROUTE, null);
             // Tell the service to create a fresh clipboard!
-            System.out.println("[UI] Toggled ON Route Assignment Mode!");
+            DebugLog.debug("[UI] Toggled ON Route Assignment Mode!");
             gameplayCommands.startNewRoute("Custom Route " + System.currentTimeMillis() % 1000);
         }
     }

@@ -11,6 +11,7 @@ import elte.games.model.core.map.Facility;
 import elte.games.model.core.map.FacilityTile;
 import elte.games.model.core.map.Map;
 import elte.games.model.core.map.Tile;
+import elte.games.util.DebugLog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -107,8 +108,8 @@ public abstract class Vehicle {
             return false;
         }
 
-        System.out.println("\n--- TRUCK AT (" + currentX + ", " + currentY + ") ---");
-        System.out.println("1. STOP FOUND! Rolling down the window to check neighbors...");
+        DebugLog.debug("\n--- VEHICLE AT (" + currentX + ", " + currentY + ") ---");
+        DebugLog.debug("1. STOP FOUND! Rolling down the window to check neighbors...");
 
         int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
 
@@ -119,26 +120,26 @@ public abstract class Vehicle {
             if (!map.isInBounds(checkX, checkY)) continue;
 
             Tile neighborTile = map.getTile(checkX, checkY);
-            System.out.println("  -> Looking at neighbor (" + checkX + ", " + checkY + "): It is a " + neighborTile.getClass().getSimpleName());
+            DebugLog.debug("  -> Looking at neighbor (" + checkX + ", " + checkY + "): It is a " + neighborTile.getClass().getSimpleName());
 
             if (neighborTile instanceof FacilityTile) {
                 Facility facility = ((FacilityTile) neighborTile).getFacility();
-                System.out.println("  -> FACILITY TILE SPOTTED! Belongs to: " + facility.getName());
-                System.out.println("  -> Asking Truck if it cares about this facility...");
+                DebugLog.debug("  -> FACILITY TILE SPOTTED! Belongs to: " + facility.getName());
+                DebugLog.debug("  -> Asking vehicle if it cares about this facility...");
 
                 if (isFacilityRelated(facility)) {
-                    System.out.println("  -> SUCCESS! Truck is hitting the brakes to load/unload!");
+                    DebugLog.debug("  -> SUCCESS! Vehicle is stopping to load/unload!");
                     state = VehicleState.LOADING;
                     interactWithFacility(facility, model);
                     return true;
                 }
 
-                System.out.println("  -> FAILED: Truck says this facility is irrelevant.");
+                DebugLog.debug("  -> FAILED: Vehicle says this facility is irrelevant.");
             } else if (neighborTile instanceof CityTile) {
                 City city = ((CityTile) neighborTile).getCity();
 
                 if (isCityRelated(city)) {
-                    System.out.println("  -> SUCCESS! Bus is hitting the brakes to load/unload at City!");
+                    DebugLog.debug("  -> SUCCESS! Vehicle is stopping to load/unload at City!");
                     state = VehicleState.LOADING;
                     interactWithCity(city, model);
                     return true;
@@ -146,8 +147,8 @@ public abstract class Vehicle {
             }
         }
 
-        System.out.println("-> Leaving stop. No related facility found adjacent to this stop.");
-        System.out.println("-----------------------------------\n");
+        DebugLog.debug("-> Leaving stop. No related city/facility found adjacent to this stop.");
+        DebugLog.debug("-----------------------------------\n");
         return false;
     }
 
@@ -179,13 +180,13 @@ public abstract class Vehicle {
             if (currentX == targetStop.getGridX() && currentY == targetStop.getGridY()) {
                 currentStopIndex++;
                 targetStop = route.getStop(currentStopIndex);
-                System.out.println("[GPS] Already at stop. Re-routing to next stop: " + targetStop.getDisplayName());
+                DebugLog.debug("[GPS] Already at stop. Re-routing to next stop: " + targetStop.getDisplayName());
             }
 
             activePath = RoadPathfinder.findPath(map, currentX, currentY, targetStop.getGridX(), targetStop.getGridY());
 
             if (activePath == null || activePath.isEmpty()) {
-                System.out.println("[GPS ERROR] Cannot find a connected road to " + targetStop.getDisplayName());
+                DebugLog.debug("[GPS ERROR] Cannot find a connected road to " + targetStop.getDisplayName());
                 becomeIdle();
                 return;
             }
@@ -410,7 +411,7 @@ public abstract class Vehicle {
         }
 
         this.currentStopIndex = bestIndex;
-        System.out.println("[Dispatch]" + getClass().getName() + " received route. Nearest starting stop is Stop #" + (bestIndex + 1));
+        DebugLog.debug("[Dispatch]" + getClass().getName() + " received route. Nearest starting stop is Stop #" + (bestIndex + 1));
     }
 
     public Route getRoute() {

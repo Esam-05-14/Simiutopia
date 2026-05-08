@@ -4,6 +4,7 @@ import elte.games.enums.CargoType;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.map.City;
 import elte.games.model.core.map.Facility;
+import elte.games.util.DebugLog;
 
 public class Bus extends Vehicle {
     private int passengerCount;
@@ -41,7 +42,7 @@ public class Bus extends Vehicle {
             int droppedOff = passengerCount;
             city.acceptPassengers(droppedOff);
             unloadPassengers(droppedOff);
-            System.out.println("Bus dropped off " + droppedOff + " passengers at " + city.getName());
+            DebugLog.debug("Bus dropped off " + droppedOff + " passengers at " + city.getName());
         }
 
         // 2. Load new passengers
@@ -51,7 +52,7 @@ public class Bus extends Vehicle {
             loadPassengers(boarded);
 
             if (boarded > 0) {
-                System.out.println("Bus picked up " + boarded + " passengers from " + city.getName());
+                DebugLog.debug("Bus picked up " + boarded + " passengers from " + city.getName());
             }
         }
     }

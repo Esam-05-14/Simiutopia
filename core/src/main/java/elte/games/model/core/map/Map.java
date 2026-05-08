@@ -6,6 +6,7 @@ import elte.games.model.core.Transport.Road;
 import elte.games.enums.BridgeType;
 import elte.games.enums.TileType;
 import elte.games.enums.Direction;
+import elte.games.util.DebugLog;
 
 import com.badlogic.gdx.math.Vector2;
 
@@ -242,19 +243,19 @@ public class Map {
         return tiles[y][x] instanceof RoadTile;
     }
     public boolean canBuildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
-        System.out.println("--- Attempting to build bridge ---");
-        System.out.println("Start: (" + startX + ", " + startY + ") -> End: (" + endX + ", " + endY + ")");
+        DebugLog.debug("--- Attempting to build bridge ---");
+        DebugLog.debug("Start: (" + startX + ", " + startY + ") -> End: (" + endX + ", " + endY + ")");
 
         // 1. Must be a perfectly straight line
         if (startX != endX && startY != endY) {
-            System.out.println("FAIL: Bridge is not a straight line on the grid.");
+            DebugLog.debug("FAIL: Bridge is not a straight line on the grid.");
             return false;
         }
 
         // 2. Enforce Max Distance limits
         int distance = Math.abs(startX - endX) + Math.abs(startY - endY) - 1;
         if (distance < 1 || distance > type.getMaxDistance()) {
-            System.out.println("FAIL: Distance is " + distance + ". Max allowed for " + type.name() + " is " + type.getMaxDistance());
+            DebugLog.debug("FAIL: Distance is " + distance + ". Max allowed for " + type.name() + " is " + type.getMaxDistance());
             return false;
         }
 
@@ -262,11 +263,11 @@ public class Map {
         Tile startTile = getTile(startX, startY);
         Tile endTile = getTile(endX, endY);
         if (startTile == null || startTile.getType() == TileType.WATER) {
-            System.out.println("FAIL: Start tile is water (or off map). Must start on land!");
+            DebugLog.debug("FAIL: Start tile is water (or off map). Must start on land!");
             return false;
         }
         if (endTile == null || endTile.getType() == TileType.WATER) {
-            System.out.println("FAIL: End tile is water (or off map). Must end on land!");
+            DebugLog.debug("FAIL: End tile is water (or off map). Must end on land!");
             return false;
         }
 
@@ -279,14 +280,14 @@ public class Map {
         while (currentX != endX || currentY != endY) {
             Tile midTile = getTile(currentX, currentY);
             if (midTile == null || midTile.getType() != TileType.WATER) {
-                System.out.println("FAIL: Found a non-water tile at (" + currentX + ", " + currentY + ") in the middle of the bridge.");
+                DebugLog.debug("FAIL: Found a non-water tile at (" + currentX + ", " + currentY + ") in the middle of the bridge.");
                 return false;
             }
             currentX += dx;
             currentY += dy;
         }
 
-        System.out.println("SUCCESS: Bridge is valid!");
+        DebugLog.debug("SUCCESS: Bridge is valid!");
         return true;
     }
 //    public boolean canBuildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
@@ -325,7 +326,7 @@ public class Map {
 
     public void buildBridge(int startX, int startY, int endX, int endY, BridgeType type) {
         if (!canBuildBridge(startX, startY, endX, endY, type)) {
-            System.out.println("Cannot build bridge here!");
+            DebugLog.debug("Cannot build bridge here!");
             return;
         }
 
@@ -347,7 +348,7 @@ public class Map {
             currentY += dy;
         }
 
-        System.out.println("Built " + type.name() + " bridge! Cost: $" + totalCost);
+        DebugLog.debug("Built " + type.name() + " bridge! Cost: $" + totalCost);
     }
 
     public StopPlacementResult tryPlaceStop(int x, int y) {

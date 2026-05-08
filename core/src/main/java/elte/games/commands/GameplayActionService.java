@@ -15,6 +15,7 @@ import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.map.*;
 import elte.games.model.core.map.BridgeTile;
 import elte.games.model.core.map.*;
+import elte.games.util.DebugLog;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -417,7 +418,7 @@ public final class GameplayActionService implements GameplayCommands {
     //assign route logic
     public void startNewRoute(String routeName) {
         this.pendingRoute = new Route(routeName);
-        System.out.println("Started building new route: " + routeName);
+        DebugLog.debug("Started building new route: " + routeName);
     }
 
     public ActionResult addStopToRoute(int x, int y) {
@@ -475,7 +476,7 @@ public final class GameplayActionService implements GameplayCommands {
         }
         model.addRoute(saved);
 
-        System.out.println("Route '" + routeName + "' created with " + stops.size() + " stops.");
+        DebugLog.debug("Route '" + routeName + "' created with " + stops.size() + " stops.");
         return ActionResult.ok("Route '" + routeName + "' created with " + stops.size() + " stops.");
     }
 

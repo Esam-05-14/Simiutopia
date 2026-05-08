@@ -17,6 +17,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Game;
 import elte.games.GameLauncher;
 import elte.games.model.core.GameModel;
+import elte.games.util.DebugLog;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 
 public class NewGameScreen implements Screen {
@@ -57,7 +58,7 @@ public class NewGameScreen implements Screen {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 String name = !cityNameInput.getText().isEmpty() ? cityNameInput.getText() : "cityname";
-                System.out.println("Starting world: " + name);
+                DebugLog.debug("Starting world: " + name);
                 GameModel m = new GameModel();
                 m.setGameName(name);
                 // This successfully triggers the procedural map generation!

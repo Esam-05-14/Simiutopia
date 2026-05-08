@@ -7,6 +7,7 @@ import elte.games.enums.CargoType;
 import elte.games.enums.VanType;
 import elte.games.model.core.map.City;
 import elte.games.model.core.map.Facility;
+import elte.games.util.DebugLog;
 
 public class Van extends Vehicle {
     private CargoType allowedCargo;
@@ -32,13 +33,13 @@ public class Van extends Vehicle {
     @Override
     public boolean isFacilityRelated(Facility facility) {
         if (facility == null || allowedCargo == null) {
-            System.out.println("      [Brain] ERROR: Facility or AllowedCargo is NULL!");
+            DebugLog.debug("      [Brain] ERROR: Facility or AllowedCargo is NULL!");
             return false;
         }
-        System.out.println("      [Brain] Van is allowed to carry: " + allowedCargo);
-        System.out.println("      [Brain] Van currently holds: " + currentCargoAmt + "/" + maxCapacity);
-        System.out.println("      [Brain] Facility NEEDS: " + facility.getInputCargo());
-        System.out.println("      [Brain] Facility PRODUCES: " + facility.getOutputCargo());
+        DebugLog.debug("      [Brain] Van is allowed to carry: " + allowedCargo);
+        DebugLog.debug("      [Brain] Van currently holds: " + currentCargoAmt + "/" + maxCapacity);
+        DebugLog.debug("      [Brain] Facility NEEDS: " + facility.getInputCargo());
+        DebugLog.debug("      [Brain] Facility PRODUCES: " + facility.getOutputCargo());
         // Condition 1: Can we DROP OFF here?
         // (We must have cargo, AND the facility must want our cargo type)
 
@@ -53,8 +54,8 @@ public class Van extends Vehicle {
         boolean canPickUp = (currentCargoAmt < maxCapacity)
             && (facility.getOutputCargo() == allowedCargo)
             && (facility.getCurrentOutputAmount() > 0);
-        System.out.println("      [Brain] Can Drop Off? " + canDropOff);
-        System.out.println("      [Brain] Can Pick Up? " + canPickUp);
+        DebugLog.debug("      [Brain] Can Drop Off? " + canDropOff);
+        DebugLog.debug("      [Brain] Can Pick Up? " + canPickUp);
         // If either is true, slam on the brakes!
         return canDropOff || canPickUp;
     }
@@ -70,7 +71,7 @@ public class Van extends Vehicle {
             currentCargoAmt -= droppedOff;
 
             if (droppedOff > 0){
-                System.out.println(" dropped off " + droppedOff + " " + allowedCargo + " at " + facility.getName());
+                DebugLog.debug(" dropped off " + droppedOff + " " + allowedCargo + " at " + facility.getName());
 
                 // --- THE ECONOMY PAYOUT ---
                 long payout = calculateDeliveryValue(allowedCargo, droppedOff);
@@ -86,7 +87,7 @@ public class Van extends Vehicle {
             currentCargoAmt += pickedUp;
 
             if (pickedUp > 0) {
-                System.out.println(" picked up " + pickedUp + " " + allowedCargo + " at " + facility.getName());
+                DebugLog.debug(" picked up " + pickedUp + " " + allowedCargo + " at " + facility.getName());
             }
         }
     }

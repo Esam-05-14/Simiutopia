@@ -1,5 +1,5 @@
-# 1. Use an official Java Docker image (Update to 11 if you are using older Java)
-image: eclipse-temurin:17-jdk
+# 1. Use the Java version required by Gradle sourceCompatibility.
+image: eclipse-temurin:21-jdk
 
 # 2. Cache the Gradle downloads so your pipeline runs fast!
 cache:
