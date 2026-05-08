@@ -46,8 +46,6 @@ public class InputHandler extends InputAdapter {
 
 
     // --- Isometric Math Calibration ---
-    private static final float TILE_WIDTH = 132f;
-    private static final float TILE_HEIGHT = 66f;
     private static final float Y_OFFSET = 33f;
     private static final float X_OFFSET = 0f;
     private final Vector3 unprojected = new Vector3();
@@ -107,13 +105,7 @@ public class InputHandler extends InputAdapter {
         unprojected.set(screenX, screenY, 0);
         renderer.getCamera().unproject(unprojected);
 
-        float worldX = unprojected.x - X_OFFSET;
-        float worldY = unprojected.y - Y_OFFSET;
-
-        int gridX = (int) Math.floor((worldX / (TILE_WIDTH / 2f) + worldY / (TILE_HEIGHT / 2f)) / 2f);
-        int gridY = (int) Math.floor((worldY / (TILE_HEIGHT / 2f) - worldX / (TILE_WIDTH / 2f)) / 2f);
-
-        return new Vector2(gridX, gridY);
+        return IsoMath.worldToGridFloor(unprojected.x, unprojected.y, X_OFFSET, Y_OFFSET);
     }
 
     // -------------------------------------------------------------------------

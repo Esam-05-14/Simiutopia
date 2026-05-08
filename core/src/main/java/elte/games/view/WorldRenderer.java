@@ -32,8 +32,9 @@ public class WorldRenderer {
     private Map<String, Texture> textures;
 
     // Custom dimensions you set!
-    private final float TILE_WIDTH  = 132f;
-    private final float TILE_HEIGHT = 66f;
+    private static final float TILE_WIDTH = IsoMath.TILE_WIDTH;
+    private static final float TILE_HEIGHT = IsoMath.TILE_HEIGHT;
+    private static final int VISIBLE_TILE_MARGIN = 6;
     private static final float CONCRETE_BRIDGE_RENDER_WIDTH = 132f;
     private static final float CONCRETE_BRIDGE_RENDER_HEIGHT = 99f;
     private static final int WOOD_BRIDGE_WE_SRC_X = 190;
@@ -138,10 +139,11 @@ public class WorldRenderer {
             int      mapHeight = gameMap.getHeight();
             Texture stopTexture = get("stop");
             Map<Long, Stop> stopsByTile = buildStopLookup(gameMap.getStops());
+            IsoMath.TileBounds bounds = getVisibleTileBounds(mapWidth, mapHeight);
 
             // 1. Draw the Base Map Tiles
-            for (int y = mapHeight - 1; y >= 0; y--) {
-                for (int x = mapWidth - 1; x >= 0; x--) {
+            for (int y = bounds.maxY; y >= bounds.minY; y--) {
+                for (int x = bounds.maxX; x >= bounds.minX; x--) {
                     Tile tile = tiles[y][x];
                     if (tile == null) continue;
 
@@ -617,20 +619,39 @@ public class WorldRenderer {
     }
 
     public Vector2 gridToIso(float gridX, float gridY) {
-        float screenX = (gridX - gridY) * (TILE_WIDTH  / 2f);
-        float screenY = (gridX + gridY) * (TILE_HEIGHT / 2f);
-        return new Vector2(screenX, screenY);
+        return IsoMath.gridToIso(gridX, gridY);
     }
 
     public Vector2 isoToGrid(float screenX, float screenY) {
         Vector3 worldCoords = viewport.unproject(new Vector3(screenX, screenY, 0));
-        float offsetX = worldCoords.x - (TILE_WIDTH / 2f);
-        float offsetY = worldCoords.y - (TILE_HEIGHT / 2f);
-        float halfWidth = TILE_WIDTH / 2f;
-        float halfHeight = TILE_HEIGHT / 2f;
-        float gridX = (offsetX / halfWidth + offsetY / halfHeight) / 2f;
-        float gridY = (offsetY / halfHeight - offsetX / halfWidth) / 2f;
-        return new Vector2((int) Math.round(gridX), (int) Math.round(gridY));
+        return IsoMath.worldToGridRoundedTileCenter(worldCoords.x, worldCoords.y);
+    }
+
+    private IsoMath.TileBounds getVisibleTileBounds(int mapWidth, int mapHeight) {
+        int left = viewport.getScreenX();
+        int top = viewport.getScreenY();
+        int right = left + viewport.getScreenWidth();
+        int bottom = top + viewport.getScreenHeight();
+
+        Vector2 bottomLeft = toWorldCorner(left, bottom);
+        Vector2 bottomRight = toWorldCorner(right, bottom);
+        Vector2 topLeft = toWorldCorner(left, top);
+        Vector2 topRight = toWorldCorner(right, top);
+
+        return IsoMath.visibleTileBounds(
+            bottomLeft,
+            bottomRight,
+            topLeft,
+            topRight,
+            mapWidth,
+            mapHeight,
+            VISIBLE_TILE_MARGIN
+        );
+    }
+
+    private Vector2 toWorldCorner(int screenX, int screenY) {
+        Vector3 worldCoords = viewport.unproject(new Vector3(screenX, screenY, 0));
+        return new Vector2(worldCoords.x, worldCoords.y);
     }
 
     public void resize(int width, int height) {
