@@ -101,7 +101,9 @@ public class GameModel {
         for (Vehicle v : vehicles) {
             v.update(scaledDelta, this);
         }
-
+        for (City city : map.getCities()) {
+            city.update(scaledDelta);
+        }
         for (Facility facility : map.getFacilities()) {
             facility.update(scaledDelta);
         }

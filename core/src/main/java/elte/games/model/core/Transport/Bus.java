@@ -1,6 +1,7 @@
 package elte.games.model.core.Transport;
 
 import elte.games.enums.CargoType;
+import elte.games.enums.TransactionType;
 import elte.games.model.core.GameModel;
 import elte.games.model.core.map.City;
 import elte.games.model.core.map.Facility;
@@ -37,12 +38,22 @@ public class Bus extends Vehicle {
 
     @Override
     public void interactWithCity(City city, GameModel model) {
-        // 1. Unload passengers first (Let's say ALL passengers get off at the next city)
+        // 1. Unload passengers first
         if (passengerCount > 0) {
             int droppedOff = passengerCount;
             city.acceptPassengers(droppedOff);
             unloadPassengers(droppedOff);
-            DebugLog.debug("Bus dropped off " + droppedOff + " passengers at " + city.getName());
+
+            // --- NEW: THE MONEY MAKER! ---
+            long TICKET_PRICE = 20L; // Every passenger pays $20 for the ride
+            long totalRevenue = droppedOff * TICKET_PRICE;
+
+            // Add the income to the bank!
+            // (Note: Replace DELIVERY_INCOME with TICKET_SALES if you add it to your enum)
+            model.getEconomy().addIncome(totalRevenue, TransactionType.TICKET_SALES);
+            // -----------------------------
+
+            DebugLog.debug("Bus dropped off " + droppedOff + " passengers at " + city.getName() + " and earned $" + totalRevenue);
         }
 
         // 2. Load new passengers
