@@ -96,24 +96,24 @@ class BridgePlacementTest {
     }
 
     @Test
-    void suspensionBridgePreservesType() {
+    void metalBridgePreservesType() {
         List<GridPoint> path = horizontalPath(3, 10, 5);
-        ActionResult result = service.buildBridgePath(path, BridgeType.SUSPENSION);
+        ActionResult result = service.buildBridgePath(path, BridgeType.METAL);
 
         assertTrue(result.success());
         BridgeTile bt = (BridgeTile) map.getTile(6, 5);
-        assertEquals(BridgeType.SUSPENSION, bt.getBridgeType());
+        assertEquals(BridgeType.METAL, bt.getBridgeType());
     }
 
     @Test
     void allWaterTilesGetCorrectType() {
         List<GridPoint> path = horizontalPath(3, 10, 5);
-        service.buildBridgePath(path, BridgeType.SUSPENSION);
+        service.buildBridgePath(path, BridgeType.METAL);
 
         for (int x = 5; x <= 8; x++) {
             Tile t = map.getTile(x, 5);
             assertInstanceOf(BridgeTile.class, t, "Tile at (" + x + ",5) should be BridgeTile");
-            assertEquals(BridgeType.SUSPENSION, ((BridgeTile) t).getBridgeType());
+            assertEquals(BridgeType.METAL, ((BridgeTile) t).getBridgeType());
         }
     }
 
@@ -191,8 +191,8 @@ class BridgePlacementTest {
     }
 
     @Test
-    void suspensionBridgeAcceptsWideSpan() {
-        // Same wide channel, but SUSPENSION has max 80 — should pass
+    void metalBridgeAcceptsWideSpan() {
+        // Same wide channel, but metal has max 80 — should pass
         int w = 30, h = 10;
         Tile[][] wide = new Tile[h][w];
         for (int y = 0; y < h; y++) {
@@ -208,7 +208,7 @@ class BridgePlacementTest {
         map.setTiles(wide);
 
         List<GridPoint> path = horizontalPath(0, 28, 7);
-        ActionResult result = service.buildBridgePath(path, BridgeType.SUSPENSION);
+        ActionResult result = service.buildBridgePath(path, BridgeType.METAL);
 
         assertTrue(result.success());
     }
@@ -227,13 +227,13 @@ class BridgePlacementTest {
     }
 
     @Test
-    void suspensionBridgeUsesSuspensionCost() {
+    void metalBridgeUsesMetalCost() {
         long balanceBefore = model.getEconomy().getBalance();
         List<GridPoint> path = horizontalPath(3, 10, 5); // 8 tiles
-        service.buildBridgePath(path, BridgeType.SUSPENSION);
+        service.buildBridgePath(path, BridgeType.METAL);
         long balanceAfter = model.getEconomy().getBalance();
 
-        long expectedCost = 8L * BridgeType.SUSPENSION.getCostPerTile(); // 8 * 5000 = 40000
+        long expectedCost = 8L * BridgeType.METAL.getCostPerTile(); // 8 * 5000 = 40000
         assertEquals(expectedCost, balanceBefore - balanceAfter);
     }
 
