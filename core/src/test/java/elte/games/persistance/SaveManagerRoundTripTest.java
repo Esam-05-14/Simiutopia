@@ -6,11 +6,14 @@ import com.badlogic.gdx.files.FileHandle;
 import elte.games.enums.CargoType;
 import elte.games.enums.TransactionType;
 import elte.games.enums.TruckType;
+import elte.games.enums.VanType;
 import elte.games.model.core.Economy.Transaction;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Bus;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
 import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.Van;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.model.core.map.GrassTile;
 import elte.games.model.core.map.Map;
@@ -121,6 +124,31 @@ class SaveManagerRoundTripTest {
         assertTrue(history.get(1).getDescription().contains("Net Income: CARGO_DELIVERY"));
     }
 
+    @Test
+    void loadRestoresVehicleLevels() {
+        GameModel model = controlledModel();
+
+        Truck truck = new Truck(1, 1, TruckType.PAPER_TRUCK, CargoType.TIN_PAPER);
+        truck.setVehicleLevel(Vehicle.LEVEL_2);
+        model.addVehicle(truck);
+
+        Van van = new Van(2, 1, VanType.WOOD_VAN, CargoType.WOOD);
+        van.setVehicleLevel(Vehicle.LEVEL_1);
+        model.addVehicle(van);
+
+        Bus bus = new Bus(3, 1);
+        bus.setVehicleLevel(Vehicle.LEVEL_2);
+        model.addVehicle(bus);
+
+        GameModel loaded = saveAndLoad(model, "vehicle-levels");
+
+        assertNotNull(loaded);
+        assertEquals(3, loaded.getVehicles().size());
+        assertEquals(Vehicle.LEVEL_2, assertTruck(loaded.getVehicles().get(0)).getVehicleLevel());
+        assertEquals(Vehicle.LEVEL_1, assertVan(loaded.getVehicles().get(1)).getVehicleLevel());
+        assertEquals(Vehicle.LEVEL_2, assertBus(loaded.getVehicles().get(2)).getVehicleLevel());
+    }
+
     private GameModel saveAndLoad(GameModel model, String saveName) {
         SaveManager saveManager = new SaveManager();
         saveManager.saveGame(model, saveName);
@@ -162,6 +190,16 @@ class SaveManagerRoundTripTest {
     private Truck assertTruck(Vehicle vehicle) {
         assertInstanceOf(Truck.class, vehicle);
         return (Truck) vehicle;
+    }
+
+    private Van assertVan(Vehicle vehicle) {
+        assertInstanceOf(Van.class, vehicle);
+        return (Van) vehicle;
+    }
+
+    private Bus assertBus(Vehicle vehicle) {
+        assertInstanceOf(Bus.class, vehicle);
+        return (Bus) vehicle;
     }
 
     private static final class TempLocalFiles implements Files {

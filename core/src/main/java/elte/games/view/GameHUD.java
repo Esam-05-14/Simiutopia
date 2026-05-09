@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameHUD {
+    private static final String DUPLICATE_STOP_MESSAGE = "This stop is already in the route.";
+
     private Stage stage;
     private Skin skin;
 
@@ -462,8 +464,12 @@ public class GameHUD {
                         feedbackLabel.setText("Add at least 2 stops to the route!");
                         return;
                     }
-                    inputHandler.createRouteFromStops(routeName, selectedStops);
-                    hideRouteAssignmentDialog();
+                    ActionResult result = inputHandler.createRouteFromStops(routeName, selectedStops);
+                    if (result.success()) {
+                        hideRouteAssignmentDialog();
+                    } else {
+                        feedbackLabel.setText(result.message());
+                    }
                 }
             });
 
@@ -609,6 +615,10 @@ public class GameHUD {
             addBtn.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
+                    if (selectedStopsContain(selectedStops, stop)) {
+                        feedbackLabel.setText(DUPLICATE_STOP_MESSAGE);
+                        return;
+                    }
                     selectedStops.add(stop);
                     refreshLists(availableStops, selectedStops, availableList, selectedList, feedbackLabel);
                 }
@@ -636,6 +646,20 @@ public class GameHUD {
             selectedList.add(new Label("(empty)", skin)).left();
         }
         feedbackLabel.setText("");
+    }
+
+    private boolean selectedStopsContain(List<Stop> selectedStops, Stop candidate) {
+        if (selectedStops == null || candidate == null) {
+            return false;
+        }
+        for (Stop selected : selectedStops) {
+            if (selected != null
+                && selected.getGridX() == candidate.getGridX()
+                && selected.getGridY() == candidate.getGridY()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void togglePauseMenu(){

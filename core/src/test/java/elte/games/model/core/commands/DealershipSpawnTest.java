@@ -3,8 +3,11 @@ package elte.games.model.core.commands;
 import elte.games.commands.ActionResult;
 import elte.games.commands.GameplayActionService;
 import elte.games.model.core.GameModel;
+import elte.games.model.core.Transport.Bus;
 import elte.games.model.core.Transport.Route;
 import elte.games.model.core.Transport.Stop;
+import elte.games.model.core.Transport.Truck;
+import elte.games.model.core.Transport.Van;
 import elte.games.model.core.Transport.Vehicle;
 import elte.games.enums.CargoType;
 import elte.games.enums.FacilityType;
@@ -98,6 +101,66 @@ class DealershipSpawnTest {
         ActionResult result = service.spawnVehicleOnRoute("Bus", "PASSENGERS", "Level 2", "TestRoute");
         assertTrue(result.success());
         assertEquals(1, model.getVehicles().size());
+    }
+
+    @Test
+    void spawnLevelOneTruckStoresLevelOne() {
+        ActionResult result = service.spawnVehicleOnRoute("Truck", "TIN_PAPER", "Level 1", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Truck.class, vehicle);
+        assertEquals(Vehicle.LEVEL_1, vehicle.getVehicleLevel());
+    }
+
+    @Test
+    void spawnLevelTwoTruckStoresLevelTwo() {
+        ActionResult result = service.spawnVehicleOnRoute("Truck", "TIN_PAPER", "Level 2", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Truck.class, vehicle);
+        assertEquals(Vehicle.LEVEL_2, vehicle.getVehicleLevel());
+    }
+
+    @Test
+    void spawnLevelOneBusStoresLevelOne() {
+        ActionResult result = service.spawnVehicleOnRoute("Bus", "PASSENGERS", "Level 1", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Bus.class, vehicle);
+        assertEquals(Vehicle.LEVEL_1, vehicle.getVehicleLevel());
+    }
+
+    @Test
+    void spawnLevelTwoBusStoresLevelTwo() {
+        ActionResult result = service.spawnVehicleOnRoute("Bus", "PASSENGERS", "Level 2", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Bus.class, vehicle);
+        assertEquals(Vehicle.LEVEL_2, vehicle.getVehicleLevel());
+    }
+
+    @Test
+    void spawnLevelOneVanStoresLevelOne() {
+        ActionResult result = service.spawnVehicleOnRoute("Van", "WOOD", "Level 1", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Van.class, vehicle);
+        assertEquals(Vehicle.LEVEL_1, vehicle.getVehicleLevel());
+    }
+
+    @Test
+    void spawnLevelTwoVanStoresLevelTwo() {
+        ActionResult result = service.spawnVehicleOnRoute("Van", "WOOD", "Level 2", "TestRoute");
+
+        assertTrue(result.success());
+        Vehicle vehicle = model.getVehicles().get(0);
+        assertInstanceOf(Van.class, vehicle);
+        assertEquals(Vehicle.LEVEL_2, vehicle.getVehicleLevel());
     }
 
     @Test

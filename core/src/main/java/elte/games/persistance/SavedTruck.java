@@ -9,6 +9,7 @@ public class SavedTruck {
     public TruckType truckType;
     public CargoType cargoType;
     public int currentCargoAmount;
+    public String vehicleLevel;
     public String assignedRouteName; // THE NEW FIELD!
     public int currentStopIndex;
 }

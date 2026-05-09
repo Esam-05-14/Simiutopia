@@ -17,6 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class Vehicle {
+    public static final String LEVEL_1 = "Level 1";
+    public static final String LEVEL_2 = "Level 2";
+
     private static final float TURN_SLOWDOWN_LOOKAHEAD_GRID = 0.95f;
     private static final float ACCELERATION_GRID_PER_SECOND = 4.0f;
     private static final float BRAKING_GRID_PER_SECOND = 7.0f;
@@ -33,6 +36,7 @@ public abstract class Vehicle {
     private float movementSpeedScale;
     private float currentSpeed;
     private float targetSpeed;
+    private String vehicleLevel = LEVEL_1;
 
     protected Direction currentHeading;
     protected VehicleState state;
@@ -378,6 +382,14 @@ public abstract class Vehicle {
 
     public float getCurrentSpeed() {
         return currentSpeed;
+    }
+
+    public String getVehicleLevel() {
+        return vehicleLevel;
+    }
+
+    public void setVehicleLevel(String vehicleLevel) {
+        this.vehicleLevel = LEVEL_2.equals(vehicleLevel) ? LEVEL_2 : LEVEL_1;
     }
 
     public void setRoute(Route route) {

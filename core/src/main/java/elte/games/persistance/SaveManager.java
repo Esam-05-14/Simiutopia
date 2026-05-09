@@ -120,6 +120,7 @@ public class SaveManager {
                 st.truckType = realTruck.getTruckType();
                 st.cargoType = realTruck.getAllowedCargo();
                 st.currentCargoAmount = realTruck.getCurrentCargoAmt();
+                st.vehicleLevel = realTruck.getVehicleLevel();
 
                 if (realTruck.getRoute() != null) {
                     st.assignedRouteName = realTruck.getRoute().getName();
@@ -135,6 +136,7 @@ public class SaveManager {
                 sv.vanType = realVan.getVanType();
                 sv.cargoType = realVan.getAllowedCargo();
                 sv.currentCargoAmount = realVan.getCurrentCargoAmt();
+                sv.vehicleLevel = realVan.getVehicleLevel();
 
                 if (realVan.getRoute() != null) {
                     sv.assignedRouteName = realVan.getRoute().getName();
@@ -148,6 +150,7 @@ public class SaveManager {
                 sb.x = Math.round(realBus.currentX);
                 sb.y = Math.round(realBus.currentY);
                 sb.passengerCount = realBus.getPassengerCount();
+                sb.vehicleLevel = realBus.getVehicleLevel();
 
                 if (realBus.getRoute() != null) {
                     sb.assignedRouteName = realBus.getRoute().getName();
@@ -253,6 +256,7 @@ public class SaveManager {
         for (SavedTruck st : data.trucks) {
             Truck truck = new Truck(st.x, st.y, st.truckType, st.cargoType);
             truck.setCurrentCargo(st.currentCargoAmount);
+            truck.setVehicleLevel(st.vehicleLevel);
 
             if (st.assignedRouteName != null) {
                 for (Route r : model.getAllRoutes()) {
@@ -269,6 +273,7 @@ public class SaveManager {
         for (SavedVan sv : data.vans) {
             Van van = new Van(sv.x, sv.y, sv.vanType, sv.cargoType);
             van.setCurrentCargoAmt(sv.currentCargoAmount);
+            van.setVehicleLevel(sv.vehicleLevel);
 
             if (sv.assignedRouteName != null) {
                 for (Route r : model.getAllRoutes()) {
@@ -287,6 +292,7 @@ public class SaveManager {
         for (SavedBus sb : data.buses) {
             Bus bus = new Bus(sb.x, sb.y);
             bus.loadPassengers(sb.passengerCount);
+            bus.setVehicleLevel(sb.vehicleLevel);
 
             if (sb.assignedRouteName != null) {
                 for (Route r : model.getAllRoutes()) {
