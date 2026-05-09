@@ -41,13 +41,14 @@ public class InputHandler extends InputAdapter {
 
     // --- Unified Tracker for Shadows (Used for both Roads and Bridges) ---
     private Vector2 roadStartTile = null;
+    private Vector2 hoveredTile = null;
     private BridgeType selectedBridgeType = null;
 
 
 
     // --- Isometric Math Calibration ---
     private static final float Y_OFFSET = 33f;
-    private static final float X_OFFSET = 0f;
+    private static final float X_OFFSET = 66f;
     private final Vector3 unprojected = new Vector3();
 
     public InputHandler(GameModel model, WorldRenderer renderer, GameplayCommands gameplayCommands) {
@@ -114,6 +115,7 @@ public class InputHandler extends InputAdapter {
 
     @Override
     public boolean mouseMoved(int screenX, int screenY) {
+        hoveredTile = screenToGrid(screenX, screenY);
         // TRIGGER SHADOW FOR BOTH ROADS AND BRIDGES!
         if ((currentMode == InputMode.BUILD_ROAD || currentMode == InputMode.BUILD_BRIDGE) && roadStartTile != null) {
             updatePreviewPath(screenX, screenY);
@@ -383,6 +385,10 @@ public class InputHandler extends InputAdapter {
         if (renderer.getCamera().zoom > 3.0f) renderer.getCamera().zoom = 3.0f;
         renderer.getCamera().update();
         return true;
+    }
+
+    public Vector2 getHoveredTile() {
+        return hoveredTile;
     }
 
     public GameModel getModel() {
