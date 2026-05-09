@@ -148,7 +148,7 @@ public class GameHUD {
 
         // 3b. Action Buttons (Bottom Center)
         SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
-        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.SUSPENSION);
+        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.METAL);
         bridgeTypeSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
