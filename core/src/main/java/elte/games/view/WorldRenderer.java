@@ -68,6 +68,7 @@ public class WorldRenderer {
     private static final float STOP_FOOT_FROM_BOTTOM = 0.00f;
     private static final float STOP_GROUND_LIFT_PIXELS = 0f;
     private static final int STOP_ALPHA_THRESHOLD = 12;
+    private static final float CITY_FLOOR_HEIGHT_PIXELS = 45f;
 
     private int stopSrcX = 0;
     private int stopSrcY = 0;
@@ -146,7 +147,29 @@ public class WorldRenderer {
                         Texture tex = pickTexture(tile, x, y, tiles, mapWidth, mapHeight);
                         if (tex != null) {
                             Vector2 pos = gridToIso(x, y);
-                            batch.draw(tex, pos.x, pos.y);
+
+                            // --- NEW: STACKING LOGIC FOR CITIES ---
+                            if (tile instanceof CityTile) {
+                                CityTile ct = (CityTile) tile;
+                                int cityId = ct.getCity().getId();
+
+                                // 1. Calculate a deterministic height (1 to 5 floors)
+                                // We use a different multiplier so the height pattern looks
+                                // different from the texture selection pattern!
+                                int heightSeed = (x * 11 + y * 17 + cityId);
+                                int floors = (heightSeed % 5) + 1; // Generates 1, 2, 3, 4, or 5
+
+                                // 2. Draw the building stacked!
+                                for (int i = 0; i < floors; i++) {
+                                    // Offset the Y coordinate upward for each floor
+                                    float currentY = pos.y + (i * CITY_FLOOR_HEIGHT_PIXELS);
+                                    batch.draw(tex, pos.x, currentY);
+                                }
+                            }
+                            // --- NORMAL DRAWING FOR GRASS/WATER/ROADS ---
+                            else {
+                                batch.draw(tex, pos.x, pos.y);
+                            }
                         }
                     }
 
@@ -444,16 +467,19 @@ public class WorldRenderer {
         java.util.List<Tile> cityTiles = ct.getCity().getTiles();
         if (cityTiles.isEmpty()) return get("sand");
 
-        Tile corner  = cityTiles.get(0);
-        int  centreX = corner.getGridX() + 1;
-        int  centreY = corner.getGridY() + 1;
+        // Get the city's unique ID to use as a "seed" for randomness
+        int cityId = ct.getCity().getId();
 
-        if (x == centreX && y == centreY) {
-            int buildingIndex = ((ct.getCity().getId() - 1) % 4) + 1;
-            Texture bld = get("building" + buildingIndex);
-            return (bld != null) ? bld : get("sand");
-        }
-        return get("sand");
+        // Create a pseudo-random number based on the tile's coordinates and the city ID.
+        // This ensures the city looks mixed up, but doesn't flicker every frame!
+        int randomSeed = (x * 7 + y * 13 + cityId);
+
+        // We will randomly pick between building1, building2, building3, and building4
+        int buildingIndex = (randomSeed % 4) + 1;
+        Texture bld = get("building" + buildingIndex);
+
+        // If the texture exists, draw a building. If not, fallback to concrete/sand.
+        return (bld != null) ? bld : get("sand");
     }
 
     private Texture pickFacilityTexture(FacilityTile ft, int x, int y) {
