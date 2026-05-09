@@ -499,8 +499,14 @@ public class MapGenerator {
                 int rx = cx, ry = cy;
                 while (parentX[ry][rx] != -1) {
                     Tile t = tiles[ry][rx];
-                    if (t instanceof GrassTile || t instanceof ForestTile)
+
+                    // --- THE LAND BRIDGE FIX ---
+                    // Overwrite ANYTHING in the path with a Road (except the buildings themselves)
+                    // If this hits Water, it instantly becomes a Road. If the player deletes it, it becomes Grass!
+                    if (!(t instanceof CityTile) && !(t instanceof FacilityTile)) {
                         tiles[ry][rx] = new RoadTile(rx, ry, 1.0f);
+                    }
+
                     int npx = parentX[ry][rx], npy = parentY[ry][rx];
                     rx = npx; ry = npy;
                 }

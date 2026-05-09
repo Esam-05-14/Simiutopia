@@ -42,7 +42,7 @@ public class GameModel {
     }
 
     private long threshold=-50000L;
-    public long MAP_SEED = 12345L;
+    public long MAP_SEED = 10000L + (long)(Math.random() * 90000L);
     private String gameName;
 
     public GameModel() {

@@ -33,6 +33,8 @@ public class GameScreen implements Screen {
         // 2. Initialize the updated InputHandler (requires model and renderer)
         this.inputHandler = new InputHandler(model, renderer, gameplayCommands);
 
+        renderer.setInputHandler(inputHandler);
+
         // 3. Initialize the HUD with the loop and input handler
         this.hud = new GameHUD(gameLoop, inputHandler);
         hud.setMoneyClickListener(new Runnable() {

@@ -1,5 +1,6 @@
 package elte.games.view;
 
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -20,6 +21,7 @@ import elte.games.enums.BridgeType;
 import elte.games.enums.Direction;
 import elte.games.model.core.map.*;
 
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +29,7 @@ import java.util.Set;
 public class WorldRenderer {
 
     private SpriteBatch batch;
+    private ShapeRenderer shapeRenderer;
     private OrthographicCamera camera;
     private Viewport viewport;
     private Map<String, Texture> textures;
@@ -77,6 +80,7 @@ public class WorldRenderer {
 
     public WorldRenderer() {
         batch    = new SpriteBatch();
+        shapeRenderer = new ShapeRenderer();
         camera   = new OrthographicCamera();
         viewport = new ExtendViewport(800, 600, camera);
         textures = new HashMap<>();
@@ -86,7 +90,7 @@ public class WorldRenderer {
 
     private void loadTextures() {
         String[] landscapes = {
-            "grass", "water", "dirt", "sand",
+            "grass", "water", "dirt", "sand","farmland", "mine_field",
             "bridge_we", "bridge_ns",
             "woodBridge_we", "woodBridge_ns",
             "metalBridge_we", "metalBridge_ns",
@@ -104,7 +108,7 @@ public class WorldRenderer {
 
         String[] buildings = {
             "building1", "building2", "building3", "building4",
-            "paper_factory", "steel_factory", "wood_factory", "stop"
+            "paper_factory", "steel_factory", "wood_factory", "stop","farm", "iron_mine"
         };
         for (String name : buildings) {
             FileHandle fh = Gdx.files.internal("buildings/" + name + ".png");
@@ -120,6 +124,11 @@ public class WorldRenderer {
         }
     }
 
+    private InputHandler inputHandler;
+
+    public void setInputHandler(InputHandler handler) {
+        this.inputHandler = handler;
+    }
     public void render(GameModel model, float delta) {
         camera.update();
         batch.setProjectionMatrix(camera.combined);
@@ -229,6 +238,29 @@ public class WorldRenderer {
         }
 
         batch.end();
+
+        // --- HOVER OUTLINE ---
+        if (inputHandler != null && inputHandler.getHoveredTile() != null) {
+            Vector2 h = inputHandler.getHoveredTile();
+            Vector2 origin = gridToIso(h.x, h.y);
+
+            float hw = IsoMath.TILE_WIDTH / 2f;
+            float hh = IsoMath.TILE_HEIGHT / 2f;
+
+            float cx = origin.x + IsoMath.TILE_WIDTH / 2f;
+            float cy = origin.y + hh; // Elevates the outline by 33 pixels to sit on the surface
+
+
+            shapeRenderer.setProjectionMatrix(camera.combined);
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            shapeRenderer.setColor(0f, 0f, 0f, 1f);
+            // Diamond: bottom -> right -> top -> left -> bottom
+            shapeRenderer.line(cx,      cy,      cx + hw, cy + hh);
+            shapeRenderer.line(cx + hw, cy + hh, cx,      cy + hh * 2);
+            shapeRenderer.line(cx,      cy + hh * 2, cx - hw, cy + hh);
+            shapeRenderer.line(cx - hw, cy + hh, cx,      cy);
+            shapeRenderer.end();
+        }
     }
 
     private void initStopSourceBounds() {
@@ -492,12 +524,23 @@ public class WorldRenderer {
                 case PAPER_FACTORY: return get("paper_factory");
                 case STEEL_FACTORY: return get("steel_factory");
                 case WOOD_FACTORY:  return get("wood_factory");
-                case FARM: return get("water");
-                case IRON_MINE:  return get("dirt");
+                case FARM: return get("farm");
+                case IRON_MINE:  return get("iron_mine");
                 default:            return get("building4");
             }
         }
-        return get("dirt");
+        // 2. Draw the surrounding ground for the rest of the 2x2 area!
+        if (ft.getFacility().getType() == elte.games.enums.FacilityType.FARM) {
+            Texture farmland = get("farmland");
+            return (farmland != null) ? farmland : get("grass");
+
+        } else if (ft.getFacility().getType() == elte.games.enums.FacilityType.IRON_MINE) {
+            Texture mineField = get("mine_field");
+            return (mineField != null) ? mineField : get("dirt"); // Fallback to dirt just in case
+
+        } else {
+            return get("dirt"); // Paper, Steel, and Wood factories get normal dirt
+        }
     }
 
     private Texture determineRoadTexture(RoadTile road) {
@@ -632,6 +675,7 @@ public class WorldRenderer {
 
     public void dispose() {
         batch.dispose();
+        shapeRenderer.dispose();
         for (Texture tex : textures.values()) tex.dispose();
     }
 }
