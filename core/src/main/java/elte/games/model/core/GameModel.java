@@ -42,10 +42,16 @@ public class GameModel {
     }
 
     private long threshold=-50000L;
-    public long MAP_SEED = 10000L + (long)(Math.random() * 90000L);
+    public final long MAP_SEED;
     private String gameName;
 
     public GameModel() {
+        // Generate a random seed, then pass it to the main constructor below!
+        this(10000L + (long)(Math.random() * 90000L));
+    }
+
+    public GameModel(long seed) {
+        this.MAP_SEED = seed;
         this.time = new GameTime();
         this.forestSystem = new ForestGrowthSystem();
         this.vehicles = new ArrayList<>();

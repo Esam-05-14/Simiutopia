@@ -174,7 +174,8 @@ public class SaveManager {
         System.out.println("[SaveManager] Reading save file...");
 
         // --- 1. REBUILD FOUNDATION ---
-        GameModel model = new GameModel(); // Pass data.mapSeed here if your constructor supports it!
+
+        GameModel model = new GameModel(data.mapSeed);
 
         // Economy
         model.getEconomy().setBalance(data.currentBalance); // Make sure you have this setter!
