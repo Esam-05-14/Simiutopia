@@ -54,11 +54,16 @@ public class WorldRenderer {
     private static final float VEHICLE_SPRITE_GROUND_FACTOR_Y = 0.25f;
     private static final float VEHICLE_SPRITE_GROUND_OFFSET_Y_PIXELS = 0f;
     private static final String TRUCK_TEXTURE_BASE = "truckRed1";
-    private static final String VAN_TEXTURE_BASE = "vanSilver";
+    private static final String TRUCK_LEVEL_2_TEXTURE_BASE = "truckBlue";
+    private static final String VAN_TEXTURE_BASE = "vanBlack";
+    private static final String VAN_LEVEL_2_TEXTURE_BASE = "vanSilver";
     private static final String BUS_TEXTURE_BASE = "busBlue";
+    private static final String BUS_LEVEL_2_TEXTURE_BASE = "busGreen";
     private static final String FALLBACK_VEHICLE_TEXTURE_BASE = TRUCK_TEXTURE_BASE;
     private static final String[] VEHICLE_TEXTURE_BASES = {
-        TRUCK_TEXTURE_BASE, VAN_TEXTURE_BASE, BUS_TEXTURE_BASE
+        TRUCK_TEXTURE_BASE, TRUCK_LEVEL_2_TEXTURE_BASE,
+        VAN_TEXTURE_BASE, VAN_LEVEL_2_TEXTURE_BASE,
+        BUS_TEXTURE_BASE, BUS_LEVEL_2_TEXTURE_BASE
     };
     private static final String[] VEHICLE_TEXTURE_DIRECTIONS = {
         "e", "n", "s", "w", "ne", "nw", "se", "sw"
@@ -122,6 +127,8 @@ public class WorldRenderer {
                 if (fh.exists()) textures.put(name, new Texture(fh));
             }
         }
+        FileHandle truckBlueEast = Gdx.files.internal("vehicles/truckBlue1_e.png");
+        if (truckBlueEast.exists()) textures.put("truckBlue1_e", new Texture(truckBlueEast));
     }
 
     private InputHandler inputHandler;
@@ -585,6 +592,11 @@ public class WorldRenderer {
             return vehicleTextureName;
         }
 
+        String levelFallbackTextureName = getVehicleLevelFallbackTextureName(v, direction);
+        if (levelFallbackTextureName != null) {
+            return levelFallbackTextureName;
+        }
+
         String fallbackTextureName = FALLBACK_VEHICLE_TEXTURE_BASE + "_" + direction;
         if (get(fallbackTextureName) != null) {
             return fallbackTextureName;
@@ -594,10 +606,19 @@ public class WorldRenderer {
     }
 
     private String getVehicleTypeKey(Vehicle v) {
-        if (v instanceof Van) return VAN_TEXTURE_BASE;
-        if (v instanceof Bus) return BUS_TEXTURE_BASE;
-        if (v instanceof Truck) return TRUCK_TEXTURE_BASE;
+        boolean level2 = Vehicle.LEVEL_2.equals(v.getVehicleLevel());
+        if (v instanceof Van) return level2 ? VAN_LEVEL_2_TEXTURE_BASE : VAN_TEXTURE_BASE;
+        if (v instanceof Bus) return level2 ? BUS_LEVEL_2_TEXTURE_BASE : BUS_TEXTURE_BASE;
+        if (v instanceof Truck) return level2 ? TRUCK_LEVEL_2_TEXTURE_BASE : TRUCK_TEXTURE_BASE;
         return FALLBACK_VEHICLE_TEXTURE_BASE;
+    }
+
+    private String getVehicleLevelFallbackTextureName(Vehicle v, String direction) {
+        if (v instanceof Truck && Vehicle.LEVEL_2.equals(v.getVehicleLevel()) && "e".equals(direction)
+            && get("truckBlue1_e") != null) {
+            return "truckBlue1_e";
+        }
+        return null;
     }
 
     private String getVehicleDirectionSuffix(Vehicle v) {

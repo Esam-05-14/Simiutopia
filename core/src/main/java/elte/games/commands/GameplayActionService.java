@@ -207,6 +207,7 @@ public final class GameplayActionService implements GameplayCommands {
             newVehicle = truck;
         }
 
+        newVehicle.setVehicleLevel(level);
         newVehicle.setRoute(vehicleRoute);
         model.addVehicle(newVehicle);
 
