@@ -177,6 +177,7 @@ public class MainMenuScreen implements Screen {
 
         TextButton newGameButton = new TextButton("New Game", skin);
         TextButton loadGameButton = new TextButton("Load Game", skin);
+        TextButton tutorialButton = new TextButton("Tutorial", skin);
         TextButton exitButton = new TextButton("Exit To Desktop", skin);
 
         newGameButton.addListener(new ChangeListener() {
@@ -194,6 +195,13 @@ public class MainMenuScreen implements Screen {
             }
         });
 
+        tutorialButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                ((Game) Gdx.app.getApplicationListener()).setScreen(new TutorialScreen(mainGame));
+            }
+        });
+
         exitButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -205,6 +213,8 @@ public class MainMenuScreen implements Screen {
         table.add(newGameButton).fillX().uniformX().pad(10);
         table.row().pad(10, 0, 10, 0);
         table.add(loadGameButton).fillX().uniformX();
+        table.row();
+        table.add(tutorialButton).fillX().uniformX().pad(10);
         table.row();
         table.add(exitButton).fillX().uniformX().pad(10);
     }
