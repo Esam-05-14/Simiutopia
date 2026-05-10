@@ -28,7 +28,7 @@ public class SaveManager {
         data.currentBalance = model.getEconomy().getBalance();
         data.currentTime = model.getTime().getCurrentTime();
         data.currentDayTracker = model.getTime().getCurrentDayTracker();
-        data.mapSeed = model.MAP_SEED; // Uncomment if your model exposes the seed!
+        data.mapSeed = model.MAP_SEED;
 
         for (Transaction tx : model.getEconomy().getTxHistory()) {
             SavedTransaction stx = new SavedTransaction();

@@ -86,158 +86,302 @@ public class GameHUD {
         this.inputHandler = inputHandler;
     }
 
-    private void buildHUD() {
-        // 1. The Root Table fills the whole screen
-        Table rootTable = new Table();
-        rootTable.setFillParent(true);
+//    private void buildHUD() {
+//        // 1. The Root Table fills the whole screen
+//        Table rootTable = new Table();
+//        rootTable.setFillParent(true);
+//
+//        // 2. Top Right: Details Box
+//        Table detailsBox = new Table(skin);
+//        detailsBox.setBackground("default-pane"); // Gives it a gray background
+//        detailsLabel = new Label("Details:\nVehicles: 0\nMaintenance: $0\nProfit: $0", skin);
+//        detailsBox.add(detailsLabel).pad(10).left();
+//
+//        // 3. Bottom Toolbar
+//        Table bottomToolbar = new Table(skin);
+//        bottomToolbar.setBackground("default-pane");
+//
+//        // 3a. Time Controls (Bottom Left)
+//        dateLabel = new Label("2020 05 30", skin);
+//        bottomToolbar.add(dateLabel).padRight(15);
+//        TextButton pauseBtn = new TextButton("||", skin);
+//        TextButton speed1xBtn = new TextButton("1x", skin);
+//        TextButton speed2xBtn = new TextButton("2x", skin);
+//        TextButton speed4xBtn = new TextButton("4x", skin);
+//
+//        pauseBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                gameLoop.togglePause();
+//            }
+//        });
+//
+//        speed1xBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                if (!gameLoop.isRunning()) gameLoop.togglePause(); // Unpause if it was paused
+//                gameLoop.setSpeed(GameSpeed.NORMAL);
+//            }
+//        });
+//
+//        speed2xBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                if (!gameLoop.isRunning()) gameLoop.togglePause();
+//                gameLoop.setSpeed(GameSpeed.FAST);
+//            }
+//        });
+//
+//        speed4xBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                if (!gameLoop.isRunning()) gameLoop.togglePause();
+//                gameLoop.setSpeed(GameSpeed.VERY_FAST);
+//            }
+//        });
+//
+//        // Add them to the toolbar
+//        bottomToolbar.add(pauseBtn).padRight(5);
+//        bottomToolbar.add(speed1xBtn).padRight(5);
+//        bottomToolbar.add(speed2xBtn).padRight(5);
+//        bottomToolbar.add(speed4xBtn).padRight(20);
+//
+//        // 3b. Action Buttons (Bottom Center)
+//        SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
+//        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.METAL);
+//        bridgeTypeSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+//            @Override
+//            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+//                if (inputHandler != null) {
+//                    inputHandler.updateSelectedBridgeType(bridgeTypeSelect.getSelected());
+//                }
+//            }
+//        });
+//
+//        TextButton buildBridgeBtn = new TextButton("Build Bridge", skin);
+//
+//        buildBridgeBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                BridgeType selectedType = bridgeTypeSelect.getSelected();
+//                DebugLog.debug("Bridge Mode Activated! Type: " + selectedType.name());
+//
+//                if (inputHandler != null) {
+//                    inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
+//                }
+//            }
+//        });
+//        bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
+//        bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
+//
+//        TextButton buildRoadBtn = new TextButton("Build Road", skin);
+//        buildRoadBtn.addListener(new ClickListener(){
+//            @Override
+//            public void clicked(InputEvent event, float x, float y){
+//                // Trigger the AAA Shadow Preview logic!
+//                if (inputHandler != null) {
+//                    inputHandler.toggleBuildMode();
+//                }
+//            }
+//        });
+//        bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
+//
+//        assignStopBtn = new TextButton("Assign Stop", skin);
+//        assignStopBtn.addListener(new ClickListener(){
+//            @Override
+//            public void clicked(InputEvent event, float x, float y){
+//                if (inputHandler != null) {
+//                    boolean enabled = inputHandler.toggleStopPlacementMode();
+//                    assignStopBtn.setText(enabled ? "Stop ON" : "Assign Stop");
+//                }
+//            }
+//        });
+//        bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
+//
+//        TextButton assignRouteBtn = new TextButton("Assign Route", skin);
+//
+//        assignRouteBtn.addListener(new ClickListener() {
+//            @Override
+//            public void clicked(InputEvent event, float x, float y) {
+//                showRouteNamingDialog();
+//            }
+//        });
+//
+//        bottomToolbar.add(assignRouteBtn).padRight(10).width(100).height(40);
+//
+//        TextButton buyVehicleBtn = new TextButton("Buy Vehicle", skin);
+//        buyVehicleBtn.addListener(new ClickListener(){
+//            @Override
+//            public void clicked(InputEvent event, float x, float y){
+//                if (inputHandler != null) {
+//                    inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, null);
+//                }
+//                // 2. Open the window
+//                showDealershipDialog();
+//            }
+//        });
+//        bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
+//
+//        // 3c. Money (Bottom Right)
+//        moneyLabel = new Label("$ 500,000", skin);
+//        moneyLabel.setColor(Color.GREEN);
+//        // expandX() pushes the money label all the way to the right
+//        bottomToolbar.add(moneyLabel).expandX().right().padRight(10);
+//
+//        // 4. Assemble the Root Table
+//        rootTable.top().right(); // Start placing things at the top right
+//        rootTable.add(detailsBox).width(200).pad(10).row();
+//
+//        rootTable.add().expandY().row(); // Add empty space to push the toolbar to the bottom
+//
+//        rootTable.add(bottomToolbar).fillX().bottom(); // Fill the width of the screen
+//
+//        stage.addActor(rootTable);
+//    }
+private void buildHUD() {
+    // 1. The Root Table fills the whole screen
+    Table rootTable = new Table();
+    rootTable.setFillParent(true);
 
-        // 2. Top Right: Details Box
-        Table detailsBox = new Table(skin);
-        detailsBox.setBackground("default-pane"); // Gives it a gray background
-        detailsLabel = new Label("Details:\nVehicles: 0\nMaintenance: $0\nProfit: $0", skin);
-        detailsBox.add(detailsLabel).pad(10).left();
+    // --- UPGRADE 1: SLEEK DETAILS BOX ---
+    Table detailsBox = new Table();
 
-        // 3. Bottom Toolbar
-        Table bottomToolbar = new Table(skin);
-        bottomToolbar.setBackground("default-pane");
+    // Create a modern, semi-transparent dark background (like your economy menu)
+    com.badlogic.gdx.graphics.Pixmap pixmap = new com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+    pixmap.setColor(new com.badlogic.gdx.graphics.Color(0.1f, 0.1f, 0.1f, 0.85f)); // Dark gray, 85% opacity
+    pixmap.fill();
+    detailsBox.setBackground(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(new com.badlogic.gdx.graphics.Texture(pixmap)));
+    pixmap.dispose();
 
-        // 3a. Time Controls (Bottom Left)
-        dateLabel = new Label("2020 05 30", skin);
-        bottomToolbar.add(dateLabel).padRight(15);
-        TextButton pauseBtn = new TextButton("||", skin);
-        TextButton speed1xBtn = new TextButton("1x", skin);
-        TextButton speed2xBtn = new TextButton("2x", skin);
-        TextButton speed4xBtn = new TextButton("4x", skin);
+    detailsLabel = new Label("Details:\nVehicles: 0\nDaily Maintenance: $0\nProfit: $0", skin);
 
-        pauseBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                gameLoop.togglePause();
+    // --- UPGRADE 2: STOP THE SHAKING ---
+    // 1. Force the text to align to the top-left of its container
+    detailsLabel.setAlignment(com.badlogic.gdx.utils.Align.topLeft);
+    // 2. Lock the width of the cell to 250 pixels so it NEVER resizes dynamically!
+    detailsBox.add(detailsLabel).width(250).minHeight(100).pad(15);
+
+
+    // --- BOTTOM TOOLBAR (No changes to your buttons) ---
+    Table bottomToolbar = new Table(skin);
+    bottomToolbar.setBackground("default-pane");
+
+    // Time Controls
+    dateLabel = new Label("Day 1 08:00", skin);
+    dateLabel.setAlignment(com.badlogic.gdx.utils.Align.left); // Keep text aligned left
+    bottomToolbar.add(dateLabel).width(120).padLeft(10).padRight(15);
+    TextButton pauseBtn = new TextButton("||", skin);
+    TextButton speed1xBtn = new TextButton("1x", skin);
+    TextButton speed2xBtn = new TextButton("2x", skin);
+    TextButton speed4xBtn = new TextButton("4x", skin);
+
+    pauseBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) { gameLoop.togglePause(); }
+    });
+    speed1xBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            if (!gameLoop.isRunning()) gameLoop.togglePause();
+            gameLoop.setSpeed(GameSpeed.NORMAL);
+        }
+    });
+    speed2xBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            if (!gameLoop.isRunning()) gameLoop.togglePause();
+            gameLoop.setSpeed(GameSpeed.FAST);
+        }
+    });
+    speed4xBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            if (!gameLoop.isRunning()) gameLoop.togglePause();
+            gameLoop.setSpeed(GameSpeed.VERY_FAST);
+        }
+    });
+
+    bottomToolbar.add(pauseBtn).padRight(5);
+    bottomToolbar.add(speed1xBtn).padRight(5);
+    bottomToolbar.add(speed2xBtn).padRight(5);
+    bottomToolbar.add(speed4xBtn).padRight(20);
+
+    // Action Buttons
+    SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
+    bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.METAL);
+    bridgeTypeSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+        @Override
+        public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+            if (inputHandler != null) inputHandler.updateSelectedBridgeType(bridgeTypeSelect.getSelected());
+        }
+    });
+
+    TextButton buildBridgeBtn = new TextButton("Build Bridge", skin);
+    buildBridgeBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) {
+            if (inputHandler != null) inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
+        }
+    });
+    bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
+    bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
+
+    TextButton buildRoadBtn = new TextButton("Build Road", skin);
+    buildRoadBtn.addListener(new ClickListener(){
+        @Override
+        public void clicked(InputEvent event, float x, float y){
+            if (inputHandler != null) inputHandler.toggleBuildMode();
+        }
+    });
+    bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
+
+    assignStopBtn = new TextButton("Assign Stop", skin);
+    assignStopBtn.addListener(new ClickListener(){
+        @Override
+        public void clicked(InputEvent event, float x, float y){
+            if (inputHandler != null) {
+                boolean enabled = inputHandler.toggleStopPlacementMode();
+                assignStopBtn.setText(enabled ? "Stop ON" : "Assign Stop");
             }
-        });
+        }
+    });
+    bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
 
-        speed1xBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (!gameLoop.isRunning()) gameLoop.togglePause(); // Unpause if it was paused
-                gameLoop.setSpeed(GameSpeed.NORMAL);
-            }
-        });
+    TextButton assignRouteBtn = new TextButton("Assign Route", skin);
+    assignRouteBtn.addListener(new ClickListener() {
+        @Override
+        public void clicked(InputEvent event, float x, float y) { showRouteNamingDialog(); }
+    });
+    bottomToolbar.add(assignRouteBtn).padRight(10).width(100).height(40);
 
-        speed2xBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (!gameLoop.isRunning()) gameLoop.togglePause();
-                gameLoop.setSpeed(GameSpeed.FAST);
-            }
-        });
+    TextButton buyVehicleBtn = new TextButton("Buy Vehicle", skin);
+    buyVehicleBtn.addListener(new ClickListener(){
+        @Override
+        public void clicked(InputEvent event, float x, float y){
+            if (inputHandler != null) inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, null);
+            showDealershipDialog();
+        }
+    });
+    bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
 
-        speed4xBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (!gameLoop.isRunning()) gameLoop.togglePause();
-                gameLoop.setSpeed(GameSpeed.VERY_FAST);
-            }
-        });
+    // Money
+    moneyLabel = new Label("$ 500,000", skin);
+    moneyLabel.setColor(Color.GREEN);
+    moneyLabel.setAlignment(com.badlogic.gdx.utils.Align.right);
+    bottomToolbar.add(moneyLabel).expandX().right().width(150).padRight(10);
 
-        // Add them to the toolbar
-        bottomToolbar.add(pauseBtn).padRight(5);
-        bottomToolbar.add(speed1xBtn).padRight(5);
-        bottomToolbar.add(speed2xBtn).padRight(5);
-        bottomToolbar.add(speed4xBtn).padRight(20);
 
-        // 3b. Action Buttons (Bottom Center)
-        SelectBox<BridgeType> bridgeTypeSelect = new SelectBox<>(skin);
-        bridgeTypeSelect.setItems(BridgeType.WOODEN, BridgeType.CONCRETE, BridgeType.METAL);
-        bridgeTypeSelect.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                if (inputHandler != null) {
-                    inputHandler.updateSelectedBridgeType(bridgeTypeSelect.getSelected());
-                }
-            }
-        });
+    // --- UPGRADE 3: ASSEMBLE THE ROOT TABLE ---
 
-        TextButton buildBridgeBtn = new TextButton("Build Bridge", skin);
+    // This pushes the details box to the absolute Top-Left of the screen, with a 20px margin!
+    // If you want it on the Right instead, just change `.left()` to `.right()`!
+    rootTable.add(detailsBox).expand().top().left().pad(20).row();
 
-        buildBridgeBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                BridgeType selectedType = bridgeTypeSelect.getSelected();
-                DebugLog.debug("Bridge Mode Activated! Type: " + selectedType.name());
+    // This pushes the toolbar to the absolute Bottom of the screen
+    rootTable.add(bottomToolbar).fillX().bottom();
 
-                if (inputHandler != null) {
-                    inputHandler.setMode(InputHandler.InputMode.BUILD_BRIDGE, bridgeTypeSelect.getSelected());
-                }
-            }
-        });
-        bottomToolbar.add(bridgeTypeSelect).padRight(5).width(110).height(40);
-        bottomToolbar.add(buildBridgeBtn).padRight(10).width(100).height(40);
-
-        TextButton buildRoadBtn = new TextButton("Build Road", skin);
-        buildRoadBtn.addListener(new ClickListener(){
-            @Override
-            public void clicked(InputEvent event, float x, float y){
-                // Trigger the AAA Shadow Preview logic!
-                if (inputHandler != null) {
-                    inputHandler.toggleBuildMode();
-                }
-            }
-        });
-        bottomToolbar.add(buildRoadBtn).padRight(10).width(100).height(40);
-
-        assignStopBtn = new TextButton("Assign Stop", skin);
-        assignStopBtn.addListener(new ClickListener(){
-            @Override
-            public void clicked(InputEvent event, float x, float y){
-                if (inputHandler != null) {
-                    boolean enabled = inputHandler.toggleStopPlacementMode();
-                    assignStopBtn.setText(enabled ? "Stop ON" : "Assign Stop");
-                }
-            }
-        });
-        bottomToolbar.add(assignStopBtn).padRight(10).width(100).height(40);
-
-        TextButton assignRouteBtn = new TextButton("Assign Route", skin);
-
-        assignRouteBtn.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                showRouteNamingDialog();
-            }
-        });
-
-        bottomToolbar.add(assignRouteBtn).padRight(10).width(100).height(40);
-
-        TextButton buyVehicleBtn = new TextButton("Buy Vehicle", skin);
-        buyVehicleBtn.addListener(new ClickListener(){
-            @Override
-            public void clicked(InputEvent event, float x, float y){
-                if (inputHandler != null) {
-                    inputHandler.setMode(InputHandler.InputMode.CAMERA_DRAG, null);
-                }
-                // 2. Open the window
-                showDealershipDialog();
-            }
-        });
-        bottomToolbar.add(buyVehicleBtn).padRight(10).width(100).height(40);
-
-        // 3c. Money (Bottom Right)
-        moneyLabel = new Label("$ 500,000", skin);
-        moneyLabel.setColor(Color.GREEN);
-        // expandX() pushes the money label all the way to the right
-        bottomToolbar.add(moneyLabel).expandX().right().padRight(10);
-
-        // 4. Assemble the Root Table
-        rootTable.top().right(); // Start placing things at the top right
-        rootTable.add(detailsBox).width(200).pad(10).row();
-
-        rootTable.add().expandY().row(); // Add empty space to push the toolbar to the bottom
-
-        rootTable.add(bottomToolbar).fillX().bottom(); // Fill the width of the screen
-
-        stage.addActor(rootTable);
-    }
+    stage.addActor(rootTable);
+}
 
     private void buildPauseMenu() {
         // We use a Window instead of a Table so it has a nice border and background

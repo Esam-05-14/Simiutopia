@@ -90,6 +90,17 @@ public class GameScreen implements Screen {
         hud.syncStopModeIndicator(inputHandler.isStopPlacementModeEnabled());
         hud.updateRouteInfo(inputHandler.getPendingRouteSummary());
         long currentBalance = model.getEconomy().getBalance();
+
+        // Assuming the player always starts a new game with $500,000
+        // (You might need to adjust this if you track starting balance differently)
+        long startingBalance = 500000L;
+
+        int activeVehicles = model.getVehicles().size();
+        long maintenance = model.getTotalDailyMaintenance();
+
+        // --- NEW: PUSH TO HUD ---
+        // 1. Update the top-left details box
+        hud.updateDetails(currentBalance, startingBalance, activeVehicles, maintenance);
         hud.updateMoneyLabel(currentBalance);
         hud.updateDetails( currentBalance,model.getStartingBalance(), model.getVehicles().size(),model.getTotalDailyMaintenance());
         // 3. Clear Screen

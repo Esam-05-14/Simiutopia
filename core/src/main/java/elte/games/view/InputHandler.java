@@ -362,13 +362,20 @@ public class InputHandler extends InputAdapter {
 
     private boolean handleMinimapClick(int screenX, int screenY) {
         if (model == null || model.getMap() == null) return false;
+
         int invertedY = Gdx.graphics.getHeight() - screenY;
         float mmWidth = model.getMap().getWidth() * 2f;
         float mmHeight = model.getMap().getHeight() * 2f;
 
-        if (screenX >= 20 && screenX <= 20 + mmWidth && invertedY >= 20 && invertedY <= 20 + mmHeight) {
-            float clickedGridX = (screenX - 20f) / 2f;
-            float clickedGridY = model.getMap().getHeight() - 1 - ((invertedY - 20f) / 2f);
+        float minimapX = 20f;
+        float minimapY = 70f; // Lifted up by 50 pixels to clear the toolbar!
+
+        // Check if the click is inside the new bounds
+        if (screenX >= minimapX && screenX <= minimapX + mmWidth &&
+            invertedY >= minimapY && invertedY <= minimapY + mmHeight) {
+
+            float clickedGridX = (screenX - minimapX) / 2f;
+            float clickedGridY = model.getMap().getHeight() - 1 - ((invertedY - minimapY) / 2f);
 
             Vector2 worldPos = renderer.gridToIso(clickedGridX, clickedGridY);
             renderer.getCamera().position.set(worldPos.x, worldPos.y, 0);

@@ -15,7 +15,7 @@ public class MinimapRenderer {
     // FIX: Shrunk from 5f to 2f so the massive 80x60 map fits beautifully!
     private final float TILE_SIZE = 2f;
     private final float PADDING_X = 20f;
-    private final float PADDING_Y = 20f;
+    private final float PADDING_Y = 70f;
 
     public MinimapRenderer() {
         this.shapeRenderer = new ShapeRenderer();
