@@ -665,7 +665,7 @@ public class WorldRenderer {
     public void resize(int width, int height) {
         viewport.update(width, height, false);
         camera.position.set(640, 2240, 0);
-        camera.zoom = 1.5f;
+        camera.zoom = 2.5f;
         camera.update();
     }
 

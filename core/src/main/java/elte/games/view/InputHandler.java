@@ -389,7 +389,7 @@ public class InputHandler extends InputAdapter {
     public boolean scrolled(float amountX, float amountY) {
         renderer.getCamera().zoom += amountY * 0.1f;
         if (renderer.getCamera().zoom < 0.2f) renderer.getCamera().zoom = 0.2f;
-        if (renderer.getCamera().zoom > 3.0f) renderer.getCamera().zoom = 3.0f;
+        if (renderer.getCamera().zoom > 4.0f) renderer.getCamera().zoom = 4.0f;
         renderer.getCamera().update();
         return true;
     }
