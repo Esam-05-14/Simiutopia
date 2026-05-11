@@ -45,7 +45,7 @@ public class Bus extends Vehicle {
             unloadPassengers(droppedOff);
 
             // --- NEW: THE MONEY MAKER! ---
-            long TICKET_PRICE = 20L; // Every passenger pays $20 for the ride
+            long TICKET_PRICE = 8L; // Every passenger pays $20 for the ride
             long totalRevenue = droppedOff * TICKET_PRICE;
 
             // Add the income to the bank!
