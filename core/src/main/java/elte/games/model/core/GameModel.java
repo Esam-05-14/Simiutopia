@@ -41,7 +41,7 @@ public class GameModel {
         return threshold;
     }
 
-    private long threshold=-50000L;
+    private long threshold=-10000L;
     public final long MAP_SEED;
     private String gameName;
 
